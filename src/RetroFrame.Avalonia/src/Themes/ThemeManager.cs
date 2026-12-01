@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 1985-2026 Ronny Hansen
 // RetroCore Labs — https://github.com/RetroCoreLabs
-// RetroUI - One look for every Retro desktop app
+// RetroFrame - One look for every Retro desktop app
 //
 
 using System;
@@ -12,7 +12,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 
-namespace RetroUI.Avalonia.Themes;
+namespace RetroFrame.Avalonia.Themes;
 
 /// <summary>
 /// Holds every theme, applies the one the user picked, and re-colours the whole app at once.
@@ -258,7 +258,7 @@ public sealed class ThemeManager
             Raised = "#F8F8F8",
             Line = "#D0D0D0",
             LineStrong = "#3C3C3C",
-            Accent = "#0078D7",
+            Accent = "#006FC8",
             Text = "#202020",
             TextSecondary = "#666666",
             Selected = "#CDE8FF",
@@ -266,7 +266,7 @@ public sealed class ThemeManager
             SidePanel = "#F0F0F0",
             SidePanelLine = "#E0E0E0",
             WarningBackground = "#FFF8DC",
-            Warning = "#FFD700",
+            Warning = "#8A6100",
             SuccessBackground = "#F0F8F0",
             Success = "#90EE90",
             FaultBackground = "#FDE7E9",
@@ -311,7 +311,7 @@ public sealed class ThemeManager
             Raised = "#2D2D30",
             Line = "#3F3F46",
             LineStrong = "#555555",
-            Accent = "#0A84FF",
+            Accent = "#1E8EFF",
             Text = "#E8E8E8",
             TextSecondary = "#A0A0A0",
             Selected = "#094771",
@@ -323,7 +323,7 @@ public sealed class ThemeManager
             SuccessBackground = "#1E3320",
             Success = "#4EC94E",
             FaultBackground = "#3A1D1D",
-            Fault = "#C44C4C",
+            Fault = "#D17272",
             FaultText = "#FF99A4",
         }));
 
@@ -335,19 +335,19 @@ public sealed class ThemeManager
             Raised = "#08404F",
             Line = "#094B5A",
             LineStrong = "#586E75",
-            Accent = "#268BD2",
-            Text = "#93A1A1",
-            TextSecondary = "#657B83",
+            Accent = "#4AA1DE",
+            Text = "#B1BBBB",
+            TextSecondary = "#97A9AF",
             Selected = "#0B4F60",
             Hover = "#0B4A59",
             SidePanel = "#073642",
             SidePanelLine = "#094B5A",
             WarningBackground = "#33301A",
-            Warning = "#B58900",
+            Warning = "#C29300",
             SuccessBackground = "#14361F",
             Success = "#859900",
             FaultBackground = "#3A1F1A",
-            Fault = "#DC322F",
+            Fault = "#E87977",
             FaultText = "#E8857F",
         }));
 
@@ -361,7 +361,7 @@ public sealed class ThemeManager
             LineStrong = "#5E6877",
             Accent = "#88C0D0",
             Text = "#ECEFF4",
-            TextSecondary = "#9AA4B5",
+            TextSecondary = "#B7BFCB",
             Selected = "#434C5E",
             Hover = "#3B4252",
             SidePanel = "#3B4252",
@@ -371,7 +371,7 @@ public sealed class ThemeManager
             SuccessBackground = "#34402C",
             Success = "#A3BE8C",
             FaultBackground = "#43292C",
-            Fault = "#BF616A",
+            Fault = "#D9A2A8",
             FaultText = "#D99CA3",
         }));
 
@@ -441,7 +441,7 @@ public sealed class ThemeManager
             SuccessBackground = "#12332A",
             Success = "#72F1B8",
             FaultBackground = "#351525",
-            Fault = "#FE4450",
+            Fault = "#FE4C57",
             FaultText = "#F97E72",
         }));
 

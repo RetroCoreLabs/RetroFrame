@@ -1,5 +1,5 @@
 <Project>
-  <!-- Root Directory.Build.props for the RetroUI repo. MSBuild finds this walking up from each project. -->
+  <!-- Root Directory.Build.props for the RetroFrame repo. MSBuild finds this walking up from each project. -->
   <Import Project="$(MSBuildThisFileDirectory)eng\build\Directory.Build.props" />
   <PropertyGroup>
     <!-- Each check is written for both separators: Windows paths use '\', Linux paths '/'. With only

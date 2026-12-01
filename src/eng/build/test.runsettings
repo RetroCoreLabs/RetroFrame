@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RunSettings>
   <!--
-    Run settings every RetroUI test project gets, through tests.Directory.Build.props.
+    Run settings every RetroFrame test project gets, through tests.Directory.Build.props.
 
     ConsoleOut 0: a test's output is shown once. The NUnit adapter's default sends everything a test
     writes to TestContext.Out twice: once as a live message while the test runs, and again in the

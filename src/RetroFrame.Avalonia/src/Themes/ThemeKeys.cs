@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 1985-2026 Ronny Hansen
 // RetroCore Labs — https://github.com/RetroCoreLabs
-// RetroUI - One look for every Retro desktop app
+// RetroFrame - One look for every Retro desktop app
 //
 
-namespace RetroUI.Avalonia.Themes;
+namespace RetroFrame.Avalonia.Themes;
 
 /// <summary>
 /// The names of the theme brushes every Retro app uses, one per colour role (UI style guide section 9).

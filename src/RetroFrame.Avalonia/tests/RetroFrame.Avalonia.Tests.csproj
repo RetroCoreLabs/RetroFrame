@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- RetroUI's tests: theme colours and contrast, and headless window tests with the real styles loaded. -->
+  <!-- RetroFrame's tests: theme colours and contrast, and headless window tests with the real styles loaded. -->
   <PropertyGroup>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>RetroUI.Avalonia.Tests</RootNamespace>
+    <RootNamespace>RetroFrame.Avalonia.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\src\RetroUI.Avalonia.csproj" />
+    <ProjectReference Include="..\src\RetroFrame.Avalonia.csproj" />
   </ItemGroup>
 
 </Project>

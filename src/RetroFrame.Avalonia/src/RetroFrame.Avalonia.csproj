@@ -5,7 +5,7 @@
     the theme and its colours, the shared control styles, and the frame parts the apps share.
   -->
   <PropertyGroup>
-    <RootNamespace>RetroUI.Avalonia</RootNamespace>
+    <RootNamespace>RetroFrame.Avalonia</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <Description>One look for every Retro desktop app: themes, shared control styles and frame parts for Avalonia.</Description>

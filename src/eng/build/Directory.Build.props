@@ -1,5 +1,5 @@
 <Project>
-  <!-- Shared build properties for every RetroUI package, copied from RetroIO so the two build alike. -->
+  <!-- Shared build properties for every RetroFrame package, copied from RetroIO so the two build alike. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -17,8 +17,8 @@
     <Copyright>Copyright (c) 1985-$([System.DateTime]::Now.Year) Ronny Hansen</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>nuget-icon.png</PackageIcon>
-    <PackageProjectUrl>https://github.com/RetroCoreLabs/RetroUI</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/RetroCoreLabs/RetroUI</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/RetroCoreLabs/RetroFrame</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/RetroCoreLabs/RetroFrame</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <PropertyGroup>

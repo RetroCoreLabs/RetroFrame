@@ -1,4 +1,4 @@
-# Packs every packable RetroUI project into the local folder feed as 0.1.0-local.<timestamp>.
+# Packs every packable RetroFrame project into the local folder feed as 0.1.0-local.<timestamp>.
 # The app repos reference 0.1.0-local.*, but a floating version is chosen at RESTORE and a plain build does not choose again:
 # after packing, restore the app with `dotnet restore --force-evaluate`, or it keeps building against the previous pack (found 2026-11-10).
 param([string]$Feed = '', [switch]$Clean)
@@ -13,10 +13,10 @@ if (-not $Feed) { $Feed = Join-Path (Split-Path -Parent (Split-Path -Parent $roo
 $stamp = Get-Date -Format 'yyyyMMddHHmmss'
 New-Item -ItemType Directory -Force $Feed | Out-Null
 
-# `dotnet new sln` writes RetroUI.slnx (the XML solution format) on SDK 10 and RetroUI.sln on
+# `dotnet new sln` writes RetroFrame.slnx (the XML solution format) on SDK 10 and RetroFrame.sln on
 # older ones, so take whichever is actually on disk rather than assuming the extension.
-$sln = @('RetroUI.slnx', 'RetroUI.sln') | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $sln) { throw "no RetroUI.slnx or RetroUI.sln in $root" }
+$sln = @('RetroFrame.slnx', 'RetroFrame.sln') | ForEach-Object { Join-Path $root $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $sln) { throw "no RetroFrame.slnx or RetroFrame.sln in $root" }
 
 dotnet pack $sln -c Release -nodeReuse:false -o $Feed -p:VersionSuffix="local.$stamp"
 if ($LASTEXITCODE -ne 0) { throw "pack failed" }

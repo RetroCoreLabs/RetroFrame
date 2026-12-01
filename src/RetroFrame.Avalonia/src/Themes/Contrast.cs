@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 1985-2026 Ronny Hansen
 // RetroCore Labs — https://github.com/RetroCoreLabs
-// RetroUI - One look for every Retro desktop app
+// RetroFrame - One look for every Retro desktop app
 //
 
 using System;
 using Avalonia.Media;
 
-namespace RetroUI.Avalonia.Themes;
+namespace RetroFrame.Avalonia.Themes;
 
 /// <summary>
 /// Contrast between two colours, as the web accessibility guidelines (WCAG 2) define it.

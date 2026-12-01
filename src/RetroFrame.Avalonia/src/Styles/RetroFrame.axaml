@@ -1,9 +1,9 @@
 <!--
-  RetroUI: the one shared look for every Retro desktop app (UI style guide in repo-standards, sections 9 to 11).
+  RetroFrame: the one shared look for every Retro desktop app (UI style guide in repo-standards, sections 9 to 11).
 
   Include it AFTER FluentTheme in App.axaml:
       <FluentTheme />
-      <StyleInclude Source="avares://RetroUI.Avalonia/Styles/RetroUi.axaml"/>
+      <StyleInclude Source="avares://RetroFrame.Avalonia/Styles/RetroFrame.axaml"/>
   and call ThemeManager.Instance.Initialize(...) before the first window is shown; it supplies every colour.
 
   Colours: only {DynamicResource Ui...Brush} (names in Themes/ThemeKeys.cs). Never a fixed colour here.

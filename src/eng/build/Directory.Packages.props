@@ -1,5 +1,5 @@
 <Project>
-  <!-- Central package versions for RetroUI. Avalonia is kept on the same version as the apps that use this package
+  <!-- Central package versions for RetroFrame. Avalonia is kept on the same version as the apps that use this package
        (RetroAdmin is on 11.3.6), so an app never gets two Avalonia versions. -->
   <PropertyGroup>
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>

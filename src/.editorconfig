@@ -275,7 +275,7 @@ csharp_space_between_square_brackets = false
 # ----------------------------------------------------------------------------
 dotnet_diagnostic.IDE0073.severity = warning
 
-file_header_template = \nSPDX-License-Identifier: MIT\nCopyright (c) 1985-2026 Ronny Hansen\nRetroCore Labs — https://github.com/RetroCoreLabs\nRetroUI - One look for every Retro desktop app\n
+file_header_template = \nSPDX-License-Identifier: MIT\nCopyright (c) 1985-2026 Ronny Hansen\nRetroCore Labs — https://github.com/RetroCoreLabs\nRetroFrame - One look for every Retro desktop app\n
 
 
 # ============================================================================
