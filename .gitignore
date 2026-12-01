@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+.idea/
+TestResults/
+*.binlog
+# Pictures the headless screen tests save for a person to look at.
+src/tests/**/page-screens/

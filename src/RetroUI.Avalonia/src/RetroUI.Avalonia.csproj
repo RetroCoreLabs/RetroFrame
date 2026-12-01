@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The one shared UI package for every Retro desktop app (UI style guide section 14, in repo-standards):
+    the theme and its colours, the shared control styles, and the frame parts the apps share.
+  -->
+  <PropertyGroup>
+    <RootNamespace>RetroUI.Avalonia</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <Description>One look for every Retro desktop app: themes, shared control styles and frame parts for Avalonia.</Description>
+    <PackageTags>avalonia;theme;retro;ui</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Styles\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+  </ItemGroup>
+
+</Project>

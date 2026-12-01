@@ -1,0 +1,66 @@
+# RetroUI
+
+**One look for every Retro desktop app.** RetroUI is the shared UI package for the RetroCore Labs desktop
+apps built with [Avalonia](https://avaloniaui.net/): RetroAdmin, RetroTerm, RetroCore, RetroCommander and
+RetroSchematic. It replaces the copies of the theme file each app used to carry, which had drifted apart.
+
+The rules it follows are the UI style guide in the
+[repo-standards](https://github.com/RetroCoreLabs/repo-standards) repository
+(`standards/UI-STYLE-GUIDE.md`). When this package and the guide disagree, the guide wins.
+
+## What is in it
+
+- **Themes** (`RetroUI.Avalonia.Themes`): every theme the apps offered, plus Retro Dark (the guide's
+  reference palette) and "Follow Windows". One colour per role in the guide (window, panel, line, text,
+  secondary and muted text, accent, warning, fault, screen), published as `Ui...Brush` resources. Picking
+  a theme re-colours every open window at once.
+- **Styles** (`avares://RetroUI.Avalonia/Styles/RetroUi.axaml`): the fonts, the five text sizes, buttons
+  (accent, danger, icon), the card, the red error strip, the title row, the bottom row, status lights and
+  the data grid.
+- **Contrast** (`RetroUI.Avalonia.Themes.Contrast`): the contrast calculation the tests check every theme
+  with.
+
+The frame parts (side panel, bottom row control), the dialog helper, window size memory and the UI
+command layer for the in-app MCP servers come next.
+
+## Using it
+
+In `App.axaml`, after Fluent:
+
+```xml
+<Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://RetroUI.Avalonia/Styles/RetroUi.axaml"/>
+</Application.Styles>
+```
+
+and before the first window is shown:
+
+```csharp
+ThemeManager.Instance.Initialize(this, savedThemeId, id => SaveThemeChoice(id));
+```
+
+Colours in XAML are always `{DynamicResource UiTextBrush}` and friends (the names are in
+`Themes/ThemeKeys.cs`), never a fixed colour.
+
+## Building
+
+Everything is under `src/`. Run `dotnet` from there:
+
+```powershell
+cd src
+dotnet build -c Release -nodeReuse:false
+dotnet test -c Release --no-build -nodeReuse:false
+.\eng\publish-local.ps1        # packs into the local package folder beside the repositories, as 0.1.0-local.<time>
+```
+
+The apps take the package as `RetroUI.Avalonia` version `0.1.0-local.*`. After packing, restore the app with
+`dotnet restore --force-evaluate`, or it keeps the previous pack.
+
+## Status
+
+New. Known problems are in [src/BUGS.md](src/BUGS.md).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

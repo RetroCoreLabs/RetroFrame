@@ -1,0 +1,240 @@
+<!--
+  RetroUI: the one shared look for every Retro desktop app (UI style guide in repo-standards, sections 9 to 11).
+
+  Include it AFTER FluentTheme in App.axaml:
+      <FluentTheme />
+      <StyleInclude Source="avares://RetroUI.Avalonia/Styles/RetroUi.axaml"/>
+  and call ThemeManager.Instance.Initialize(...) before the first window is shown; it supplies every colour.
+
+  Colours: only {DynamicResource Ui...Brush} (names in Themes/ThemeKeys.cs). Never a fixed colour here.
+  Text sizes: only 11 / 13 / 15 / 20 / 24. Spacing: 4 / 8 / 12 / 16 / 24. Corners: 6 small, 8 cards, 10 floating.
+
+  Classes an app uses:
+    TextBlock: small, section, heading, big, secondary, muted, label (small upper-case label), mono
+    Button:    accent (the one main action), danger (a destructive main action), icon (no minimum width)
+    Border:    card, error-strip, warning-strip, title-row, bottom-row
+    TextBlock in a status light: status-light, with on / warning / fault
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- The data grid draws nothing without its own theme (style guide section 11). -->
+  <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+
+  <Styles.Resources>
+    <!-- One UI font and one monospace font, defined only here (section 10). Inter comes from Avalonia.Fonts.Inter
+         when the app calls WithInterFont(); otherwise the system sans-serif is used. -->
+    <FontFamily x:Key="UiFont">fonts:Inter#Inter, $Default</FontFamily>
+    <FontFamily x:Key="UiMonoFont">JetBrains Mono, Cascadia Mono, Consolas, Menlo, monospace</FontFamily>
+
+    <!-- The only text sizes (section 10). -->
+    <x:Double x:Key="UiTextSmall">11</x:Double>
+    <x:Double x:Key="UiTextBody">13</x:Double>
+    <x:Double x:Key="UiTextSection">15</x:Double>
+    <x:Double x:Key="UiTextHeading">20</x:Double>
+    <x:Double x:Key="UiTextBig">24</x:Double>
+
+    <!-- Corners (section 11). -->
+    <CornerRadius x:Key="UiCornerSmall">6</CornerRadius>
+    <CornerRadius x:Key="UiCornerCard">8</CornerRadius>
+    <CornerRadius x:Key="UiCornerFloating">10</CornerRadius>
+
+    <!-- Fixed heights of the frame rows (sections 1 and 2). -->
+    <x:Double x:Key="UiTitleRowHeight">40</x:Double>
+    <x:Double x:Key="UiBottomRowHeight">30</x:Double>
+
+    <!-- Fluent's own text size, so controls that do not set one use the body size. -->
+    <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
+  </Styles.Resources>
+
+  <!-- ===================== Windows and text ===================== -->
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource UiWindowBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
+
+  <Style Selector="TextBlock.small">
+    <Setter Property="FontSize" Value="11"/>
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="15"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="20"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.big">
+    <Setter Property="FontSize" Value="24"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.secondary">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextMutedBrush}"/>
+  </Style>
+  <!-- A small upper-case label above a field or a group ("SERVER ADDRESS"); the text is written in capitals. -->
+  <Style Selector="TextBlock.label">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="LetterSpacing" Value="0.5"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextMutedBrush}"/>
+  </Style>
+  <!-- Addresses, registers, bytes, file paths (section 10). Not for ordinary text. -->
+  <Style Selector=":is(TextBlock).mono">
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+  </Style>
+  <Style Selector="TextBox.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+  </Style>
+
+  <!-- ===================== Buttons (section 6) ===================== -->
+
+  <Style Selector="Button">
+    <Setter Property="MinWidth" Value="80"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="12,6"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <!-- An icon-only button: no minimum width. It must carry a tooltip and an AutomationProperties.Name. -->
+  <Style Selector="Button.icon">
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Padding" Value="6"/>
+  </Style>
+
+  <!-- The one main action of a dialog or form. -->
+  <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiAccentHoverBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentHoverBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.accent:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiAccentPressedBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
+  </Style>
+
+  <!-- A main action that cannot be undone: delete, overwrite, power off. Used instead of accent, never with it. -->
+  <Style Selector="Button.danger /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiFaultBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiFaultBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnFaultBrush}"/>
+  </Style>
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiFaultBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnFaultBrush}"/>
+  </Style>
+
+  <!-- ===================== Input ===================== -->
+
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+
+  <!-- ===================== Surfaces (section 11) ===================== -->
+
+  <!-- The one card style. No page defines its own copy. -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="16"/>
+  </Style>
+
+  <!-- The red strip at the top of a window or page that says what failed (section 7). -->
+  <Style Selector="Border.error-strip">
+    <Setter Property="Background" Value="{DynamicResource UiFaultBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiFaultBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="Padding" Value="12,8"/>
+  </Style>
+  <Style Selector="Border.error-strip :is(TextBlock)">
+    <Setter Property="Foreground" Value="{DynamicResource UiFaultTextBrush}"/>
+  </Style>
+
+  <!-- A strip that needs attention but is not an error ("Restart the machine to apply"). -->
+  <Style Selector="Border.warning-strip">
+    <Setter Property="Background" Value="{DynamicResource UiWarningBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiWarningBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="Padding" Value="12,8"/>
+  </Style>
+  <Style Selector="Border.warning-strip :is(TextBlock)">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+
+  <!-- ===================== The frame (sections 1 and 2) ===================== -->
+
+  <Style Selector="Border.title-row">
+    <Setter Property="Height" Value="40"/>
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="Padding" Value="12,0"/>
+  </Style>
+
+  <Style Selector="Border.bottom-row">
+    <Setter Property="Height" Value="30"/>
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Padding" Value="8,0"/>
+  </Style>
+  <Style Selector="Border.bottom-row TextBlock">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+
+  <!-- Status lights: short upper-case labels in the monospace font. Off is dim; on, warning and fault are
+       coloured; the tooltip says the state in words, so colour is never the only signal (section 2). -->
+  <Style Selector="TextBlock.status-light">
+    <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiDimBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.status-light.on">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.status-light.warning">
+    <Setter Property="Foreground" Value="{DynamicResource UiWarningBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.status-light.fault">
+    <Setter Property="Foreground" Value="{DynamicResource UiFaultBrush}"/>
+  </Style>
+
+  <!-- ===================== Data grids (section 11) ===================== -->
+
+  <Style Selector="DataGrid">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+  </Style>
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+    <Setter Property="FontSize" Value="11"/>
+  </Style>
+  <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+  <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+    <Setter Property="Fill" Value="{DynamicResource UiSelectedBrush}"/>
+    <Setter Property="Opacity" Value="1"/>
+  </Style>
+</Styles>

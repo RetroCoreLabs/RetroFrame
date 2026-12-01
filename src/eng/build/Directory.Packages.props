@@ -1,0 +1,25 @@
+<Project>
+  <!-- Central package versions for RetroUI. Avalonia is kept on the same version as the apps that use this package
+       (RetroAdmin is on 11.3.6), so an app never gets two Avalonia versions. -->
+  <PropertyGroup>
+    <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+    <!-- Needed so the Tmds.DBus.Protocol pin below applies: it is a TRANSITIVE dependency of Avalonia. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.303" />
+    <!-- Avalonia 11.3.6 pulls Tmds.DBus.Protocol 0.21.2, which has a high severity advisory (GHSA-xrw6-gwf8-vvr9);
+         0.21.3 is the patch on the same line. Same pin as RetroServer's. -->
+    <PackageVersion Include="Tmds.DBus.Protocol" Version="0.21.3" />
+    <PackageVersion Include="Avalonia" Version="11.3.6" />
+    <PackageVersion Include="Avalonia.Controls.DataGrid" Version="11.3.6" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="11.3.6" />
+    <PackageVersion Include="Avalonia.Headless.NUnit" Version="11.3.6" />
+    <PackageVersion Include="Avalonia.Skia" Version="11.3.6" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="11.3.6" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
+    <PackageVersion Include="NUnit" Version="4.3.1" />
+    <PackageVersion Include="NUnit.Analyzers" Version="4.5.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

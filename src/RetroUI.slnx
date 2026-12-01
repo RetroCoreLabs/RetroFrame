@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="RetroUI.Avalonia/src/RetroUI.Avalonia.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="RetroUI.Avalonia/tests/RetroUI.Avalonia.Tests.csproj" />
+  </Folder>
+</Solution>
