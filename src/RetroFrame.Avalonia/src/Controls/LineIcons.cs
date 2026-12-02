@@ -57,11 +57,14 @@ public static class LineIcons
     public const string SidePanel = "M2,3 L14,3 L14,13 L2,13 Z M6,3 L6,13";
 
     /// <summary>
-    /// A gear: settings.
+    /// A gear with eight teeth and a hole: settings. (The first version was a circle with rays and looked like the
+    /// sun of the Light mode.)
     /// </summary>
     public const string Gear =
-        "M5.5,8 A2.5,2.5 0 1 1 10.5,8 A2.5,2.5 0 1 1 5.5,8 Z M8,1 L8,3 M8,13 L8,15 M1,8 L3,8 M13,8 L15,8 "
-        + "M3.1,3.1 L4.5,4.5 M11.5,11.5 L12.9,12.9 M3.1,12.9 L4.5,11.5 M11.5,4.5 L12.9,3.1";
+        "M12.9,6.9 L14.7,7.1 L14.7,8.9 L12.9,9.1 L12.2,10.7 L13.4,12.1 L12.1,13.4 L10.7,12.2 L9.1,12.9 L8.9,14.7 "
+        + "L7.1,14.7 L6.9,12.9 L5.3,12.2 L3.9,13.4 L2.6,12.1 L3.8,10.7 L3.1,9.1 L1.3,8.9 L1.3,7.1 L3.1,6.9 L3.8,5.3 "
+        + "L2.6,3.9 L3.9,2.6 L5.3,3.8 L6.9,3.1 L7.1,1.3 L8.9,1.3 L9.1,3.1 L10.7,3.8 L12.1,2.6 L13.4,3.9 L12.2,5.3 Z "
+        + "M5.8,8 A2.2,2.2 0 1 1 10.2,8 A2.2,2.2 0 1 1 5.8,8 Z";
 
     /// <summary>
     /// Builds an icon shape: 16 by 16, 1.5 px line, no fill, class <c>line-icon</c> so styles can colour it.

@@ -107,9 +107,19 @@
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
   </Style>
   <!-- An icon-only button: no minimum width. It must carry a tooltip and an AutomationProperties.Name. -->
+  <!-- Same look as the toggle icon buttons (ToggleButton.icon): no fill until hovered, so the bottom row's gear and
+       palette match. -->
   <Style Selector="Button.icon">
     <Setter Property="MinWidth" Value="0"/>
-    <Setter Property="Padding" Value="6"/>
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="24"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
   </Style>
 
   <!-- The one main action of a dialog or form. -->
