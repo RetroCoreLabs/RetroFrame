@@ -414,6 +414,14 @@
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
     <Setter Property="FontSize" Value="11"/>
   </Style>
+  <!-- Cell text in the theme's text colour. Moved from RetroAdmin's own grid styles ("readable text"), which set it
+       because a cell's text did not always follow the grid's foreground. -->
+  <Style Selector="DataGridCell TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="DataGridCell">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
   <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
     <Setter Property="Fill" Value="{DynamicResource UiHoverBrush}"/>
   </Style>

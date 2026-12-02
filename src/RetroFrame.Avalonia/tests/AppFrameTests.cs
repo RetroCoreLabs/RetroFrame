@@ -139,6 +139,32 @@ public class AppFrameTests
         }
     }
 
+    /// <summary>
+    /// The frame marks the entry whose key is the page showing, and only that one.
+    /// </summary>
+    [AvaloniaTest]
+    public void SelectedNavKey_MarksOneEntry()
+    {
+        (Window window, AppFrame frame) = Open();
+        try
+        {
+            SideNavItem tnfs = Find<SideNavItem>(window, "NavTnfs");
+            SideNavItem econet = Find<SideNavItem>(window, "NavEconet");
+            frame.SelectedNavKey = "TNFS";
+            Assert.That(tnfs.IsSelected, Is.True);
+            Assert.That(econet.IsSelected, Is.False);
+            Assert.That(tnfs.Classes.Contains("chosen"), Is.True);
+
+            frame.SelectedNavKey = "Econet";
+            Assert.That(tnfs.IsSelected, Is.False);
+            Assert.That(econet.IsSelected, Is.True);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static (Window Window, AppFrame Frame) Open()
     {
         StackPanel nav = new StackPanel();
@@ -146,8 +172,8 @@ public class AppFrameTests
         group.Classes.Add("nav-group");
         nav.Children.Add(group);
         nav.Children.Add(new SideNavItem { Name = "NavDashboard", Text = "Dashboard", Badge = "DB", IsSelected = true });
-        nav.Children.Add(new SideNavItem { Text = "TNFS Monitor", Badge = "TN" });
-        nav.Children.Add(new SideNavItem { Text = "Econet Monitor" });
+        nav.Children.Add(new SideNavItem { Name = "NavTnfs", Key = "TNFS", Text = "TNFS Monitor", Badge = "TN" });
+        nav.Children.Add(new SideNavItem { Name = "NavEconet", Key = "Econet", Text = "Econet Monitor" });
         StackPanel work = new StackPanel { Spacing = 12 };
         TextBlock heading = new TextBlock { Text = "Dashboard" };
         heading.Classes.Add("heading");

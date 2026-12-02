@@ -41,6 +41,12 @@ public sealed class SideNavItem : Button
     public static readonly StyledProperty<bool> IsSelectedProperty =
         AvaloniaProperty.Register<SideNavItem, bool>(nameof(IsSelected));
 
+    /// <summary>
+    /// Defines the <see cref="Key"/> property.
+    /// </summary>
+    public static readonly StyledProperty<string> KeyProperty =
+        AvaloniaProperty.Register<SideNavItem, string>(nameof(Key), string.Empty);
+
     private readonly TextBlock _full;
     private readonly TextBlock _badge;
 
@@ -79,6 +85,16 @@ public sealed class SideNavItem : Button
     {
         get => GetValue(BadgeProperty);
         set => SetValue(BadgeProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the name of the page this entry opens; the frame marks the entry whose key is
+    /// <see cref="AppFrame.SelectedNavKey"/>.
+    /// </summary>
+    public string Key
+    {
+        get => GetValue(KeyProperty);
+        set => SetValue(KeyProperty, value);
     }
 
     /// <summary>

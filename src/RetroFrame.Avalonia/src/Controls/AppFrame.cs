@@ -121,6 +121,12 @@ public sealed class AppFrame : UserControl
     public static readonly StyledProperty<object?> BottomRightProperty =
         AvaloniaProperty.Register<AppFrame, object?>(nameof(BottomRight));
 
+    /// <summary>
+    /// Defines the <see cref="SelectedNavKey"/> property.
+    /// </summary>
+    public static readonly StyledProperty<string?> SelectedNavKeyProperty =
+        AvaloniaProperty.Register<AppFrame, string?>(nameof(SelectedNavKey));
+
     private readonly Border _side;
     private readonly Border _errorStrip;
     private readonly SelectableTextBlock _errorText;
@@ -348,6 +354,16 @@ public sealed class AppFrame : UserControl
     }
 
     /// <summary>
+    /// Gets or sets the key of the page showing; the <see cref="SideNavItem"/> with that <see cref="SideNavItem.Key"/>
+    /// is marked as selected, every other entry is not.
+    /// </summary>
+    public string? SelectedNavKey
+    {
+        get => GetValue(SelectedNavKeyProperty);
+        set => SetValue(SelectedNavKeyProperty, value);
+    }
+
+    /// <summary>
     /// Moves the side panel to its next state: open, narrow strip, hidden, then open again.
     /// </summary>
     public void CycleSidePanel()
@@ -390,6 +406,11 @@ public sealed class AppFrame : UserControl
             _errorText.Text = ErrorMessage;
             _errorStrip.IsVisible = !string.IsNullOrEmpty(ErrorMessage);
         }
+        else if (change.Property == SelectedNavKeyProperty || change.Property == SidePanelProperty)
+        {
+            if (SidePanel is Control panel)
+                MarkSelected(panel);
+        }
         else if (change.Property == AppIconProperty)
         {
             _icon.IsVisible = AppIcon != null;
@@ -397,6 +418,32 @@ public sealed class AppFrame : UserControl
         else if (change.Property == SettingsCommandProperty)
         {
             _settings.IsVisible = SettingsCommand != null;
+        }
+    }
+
+    // Marks the entry whose key is the page showing, walking the side panel's own controls (entries may sit in
+    // nested panels, for example under group headings). Entries without a key are left as the app set them.
+    private void MarkSelected(Control control)
+    {
+        if (control is SideNavItem item)
+        {
+            if (item.Key.Length != 0)
+                item.IsSelected = item.Key == SelectedNavKey;
+            return;
+        }
+
+        if (control is Panel panel)
+        {
+            for (int i = 0; i < panel.Children.Count; i++)
+                MarkSelected(panel.Children[i]);
+        }
+        else if (control is ContentControl cc && cc.Content is Control inner)
+        {
+            MarkSelected(inner);
+        }
+        else if (control is Decorator d && d.Child != null)
+        {
+            MarkSelected(d.Child);
         }
     }
 
