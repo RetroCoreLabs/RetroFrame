@@ -76,7 +76,9 @@ public class PageTabs : UserControl
         _row = new StackPanel { Orientation = Orientation.Horizontal, Name = "TabRow" };
         Border rowHost = new Border { Child = _row };
         rowHost.Classes.Add("tab-row");
-        _page = new ContentControl { Name = "TabPage" };
+        // The page keeps the frame's usual 24 margin; the tab row runs edge to edge above it. An app that puts the
+        // tabs in the frame sets AppFrame.WorkMargin to 0.
+        _page = new ContentControl { Name = "TabPage", Margin = new Thickness(24) };
         DockPanel dock = new DockPanel();
         DockPanel.SetDock(rowHost, Dock.Top);
         dock.Children.Add(rowHost);
