@@ -74,6 +74,13 @@
   <Style Selector="TextBlock.secondary">
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
   </Style>
+  <!-- Help text under a field or a heading: body size, secondary colour, wraps. One style for every page instead of
+       the copies each app page had (RetroAdmin had three, at 12 px). -->
+  <Style Selector="TextBlock.help">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
   <Style Selector="TextBlock.muted">
     <Setter Property="Foreground" Value="{DynamicResource UiTextMutedBrush}"/>
   </Style>
@@ -298,7 +305,28 @@
     <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
   </Style>
 
-  <!-- A status dot:an 8 px coloured circle put BESIDE a state written in normal text, for a status line inside
+  <!-- List rows: the selected row has the theme's selected fill with normal text, never Fluent's own accent fill
+       (in RetroAdmin's disk pack list that drew grey text on bright green, unreadable). -->
+  <!-- The list itself is clear, so rows sit on the card and the selected fill shows against it. -->
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <!-- A 3 px accent bar on the selected row's left edge was tried (2026-12-02) and did not draw: Fluent's ListBoxItem
+       template overrides the presenter's border. With the list clear, the selected fill shows on its own. -->
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+
+  <!-- A status dot: an 8 px coloured circle put BESIDE a state written in normal text, for a status line inside
        a window or dialog (for example "No server found" on a sign-in window). The colour carries the state and
        the words stay readable in every theme: coloured TEXT on a window background is what made the old
        RetroAdmin sign-in window's green "Server found" unreadable in Light. Same classes as status-light. -->
