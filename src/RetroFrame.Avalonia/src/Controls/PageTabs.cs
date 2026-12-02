@@ -74,11 +74,12 @@ public class PageTabs : UserControl
     public PageTabs()
     {
         _row = new StackPanel { Orientation = Orientation.Horizontal, Name = "TabRow" };
-        // Many tabs scroll sideways (wheel or the thin bar) instead of running off the edge.
+        // Many tabs scroll sideways with the wheel instead of running off the edge; the bar is hidden because it drew
+        // over the tab names, and the tab shown is always scrolled into view (Show).
         ScrollViewer rowScroll = new ScrollViewer
         {
             Content = _row,
-            HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
             VerticalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         };
         Border rowHost = new Border { Child = rowScroll };
