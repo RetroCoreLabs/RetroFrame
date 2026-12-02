@@ -165,6 +165,55 @@ public class AppFrameTests
         }
     }
 
+    /// <summary>
+    /// The app's menu sits in the title row right after the app's name; the key-command row is hidden until the app
+    /// gives one and then sits directly above the bottom row, full width; the work margin is 24 unless the app sets it.
+    /// </summary>
+    [AvaloniaTest]
+    public void TitleMenu_KeyRow_AndWorkMargin()
+    {
+        (Window window, AppFrame frame) = Open();
+        try
+        {
+            ContentControl keyHost = Find<ContentControl>(window, "KeyRow");
+            Assert.That(keyHost.IsVisible, Is.False, "No key row given, no row");
+            Assert.That(Find<ContentControl>(window, "WorkArea").Margin, Is.EqualTo(new Thickness(24)));
+
+            Menu menu = new Menu { Name = "AppMenu" };
+            menu.Items.Add(new MenuItem { Header = "_File" });
+            frame.TitleMenu = menu;
+            Border keys = new Border { Name = "Keys", Child = new TextBlock { Text = "F1 Help" } };
+            keys.Classes.Add("key-row");
+            frame.KeyRow = keys;
+            frame.WorkMargin = new Thickness(12);
+            Dispatcher.UIThread.RunJobs();
+
+            Point name = Find<TextBlock>(window, "AppName").TranslatePoint(new Point(0, 0), window)!.Value;
+            Point menuAt = Find<Menu>(window, "AppMenu").TranslatePoint(new Point(0, 0), window)!.Value;
+            Border titleRow = Find<Border>(window, "TitleRow");
+            Assert.That(menuAt.X, Is.GreaterThan(name.X), "The menu follows the app's name");
+            Assert.That(menuAt.Y, Is.LessThan(titleRow.Bounds.Height), "The menu is in the title row");
+
+            Assert.That(keyHost.IsVisible, Is.True);
+            Border bottom = Find<Border>(window, "BottomRow");
+            Point keysAt = keys.TranslatePoint(new Point(0, 0), window)!.Value;
+            Point bottomAt = bottom.TranslatePoint(new Point(0, 0), window)!.Value;
+            Assert.That(keysAt.Y + keys.Bounds.Height, Is.EqualTo(bottomAt.Y).Within(0.5), "The key row sits directly above the bottom row");
+            Assert.That(keys.Bounds.Height, Is.EqualTo(36), "Key-command row is 36 high");
+            Assert.That(keys.Bounds.Width, Is.EqualTo(window.Bounds.Width).Within(0.5), "Full width");
+            Assert.That(Find<ContentControl>(window, "WorkArea").Margin, Is.EqualTo(new Thickness(12)));
+            Save(window, "menu-and-key-row");
+
+            frame.KeyRow = null;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(keyHost.IsVisible, Is.False);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static (Window Window, AppFrame Frame) Open()
     {
         StackPanel nav = new StackPanel();

@@ -67,6 +67,24 @@ public sealed class AppFrame : UserControl
         AvaloniaProperty.Register<AppFrame, object?>(nameof(TitleRight));
 
     /// <summary>
+    /// Defines the <see cref="TitleMenu"/> property.
+    /// </summary>
+    public static readonly StyledProperty<object?> TitleMenuProperty =
+        AvaloniaProperty.Register<AppFrame, object?>(nameof(TitleMenu));
+
+    /// <summary>
+    /// Defines the <see cref="KeyRow"/> property.
+    /// </summary>
+    public static readonly StyledProperty<object?> KeyRowProperty =
+        AvaloniaProperty.Register<AppFrame, object?>(nameof(KeyRow));
+
+    /// <summary>
+    /// Defines the <see cref="WorkMargin"/> property.
+    /// </summary>
+    public static readonly StyledProperty<Thickness> WorkMarginProperty =
+        AvaloniaProperty.Register<AppFrame, Thickness>(nameof(WorkMargin), new Thickness(24));
+
+    /// <summary>
     /// Defines the <see cref="SidePanel"/> property.
     /// </summary>
     public static readonly StyledProperty<object?> SidePanelProperty =
@@ -132,6 +150,7 @@ public sealed class AppFrame : UserControl
     private readonly SelectableTextBlock _errorText;
     private readonly Button _settings;
     private readonly Image _icon;
+    private readonly ContentControl _keyRow;
     private readonly KeyBinding _cycleKey;
     private TopLevel? _keyOwner;
 
@@ -153,10 +172,14 @@ public sealed class AppFrame : UserControl
         icon[!Image.SourceProperty] = this[!AppIconProperty];
         TextBlock name = new TextBlock { Name = "AppName", FontSize = 15, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         name[!TextBlock.TextProperty] = this[!AppNameProperty];
+        // The app's menu, right after its name (section 1: "the menu" follows the app name).
+        ContentControl titleMenu = new ContentControl { Name = "TitleMenu", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        titleMenu[!ContentProperty] = this[!TitleMenuProperty];
         StackPanel left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         left.Children.Add(panelButton);
         left.Children.Add(icon);
         left.Children.Add(name);
+        left.Children.Add(titleMenu);
         ContentControl titleRight = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         titleRight[!ContentProperty] = this[!TitleRightProperty];
         Grid titleGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
@@ -185,8 +208,9 @@ public sealed class AppFrame : UserControl
         _errorStrip = new Border { Child = errorGrid, Name = "ErrorStrip", IsVisible = false };
         _errorStrip.Classes.Add("error-strip");
 
-        ContentControl work = new ContentControl { Name = "WorkArea", Margin = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+        ContentControl work = new ContentControl { Name = "WorkArea", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
         work[!ContentProperty] = this[!WorkProperty];
+        work[!MarginProperty] = this[!WorkMarginProperty];
         DockPanel workArea = new DockPanel();
         DockPanel.SetDock(_errorStrip, Dock.Top);
         workArea.Children.Add(_errorStrip);
@@ -224,11 +248,18 @@ public sealed class AppFrame : UserControl
         Border bottom = new Border { Child = bottomGrid, Name = "BottomRow" };
         bottom.Classes.Add("bottom-row");
 
+        // Key-command row (section 2): optional, full width, directly above the bottom row; hidden while empty.
+        ContentControl keyRow = new ContentControl { Name = "KeyRow", IsVisible = false };
+        keyRow[!ContentProperty] = this[!KeyRowProperty];
+        _keyRow = keyRow;
+
         DockPanel root = new DockPanel();
         DockPanel.SetDock(title, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
+        DockPanel.SetDock(keyRow, Dock.Bottom);
         root.Children.Add(title);
         root.Children.Add(bottom);
+        root.Children.Add(keyRow);
         root.Children.Add(middle);
         Content = root;
 
@@ -270,6 +301,35 @@ public sealed class AppFrame : UserControl
     {
         get => GetValue(TitleRightProperty);
         set => SetValue(TitleRightProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the app's menu, shown in the title row right after the app's name.
+    /// </summary>
+    public object? TitleMenu
+    {
+        get => GetValue(TitleMenuProperty);
+        set => SetValue(TitleMenuProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the optional key-command row directly above the bottom row (UI style guide section 2, for an
+    /// app whose main commands are function keys); null hides the row.
+    /// </summary>
+    public object? KeyRow
+    {
+        get => GetValue(KeyRowProperty);
+        set => SetValue(KeyRowProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the space around the work area; 24 by default. A window whose work fills the area (two file
+    /// panes) uses the window content margin of section 11, 12.
+    /// </summary>
+    public Thickness WorkMargin
+    {
+        get => GetValue(WorkMarginProperty);
+        set => SetValue(WorkMarginProperty, value);
     }
 
     /// <summary>
@@ -400,6 +460,10 @@ public sealed class AppFrame : UserControl
         if (change.Property == SidePanelStateProperty)
         {
             ShowSidePanel();
+        }
+        else if (change.Property == KeyRowProperty)
+        {
+            _keyRow.IsVisible = change.NewValue != null;
         }
         else if (change.Property == ErrorMessageProperty)
         {
