@@ -72,6 +72,168 @@ public static class LineIcons
         + "M5.8,8 A2.2,2.2 0 1 1 10.2,8 A2.2,2.2 0 1 1 5.8,8 Z";
 
     /// <summary>
+    /// A folder on a network foot: the TNFS server.
+    /// </summary>
+    public const string Tnfs =
+        "M2,3 L6,3 L7.5,4.5 L14,4.5 L14,11 L2,11 Z M8,11 L8,14 M5.5,14 L10.5,14";
+
+    /// <summary>
+    /// Three stations joined by lines: Econet.
+    /// </summary>
+    public const string Network =
+        "M1.8,8 A1.5,1.5 0 1 1 4.8,8 A1.5,1.5 0 1 1 1.8,8 Z M11.2,3.3 A1.5,1.5 0 1 1 14.2,3.3 A1.5,1.5 0 1 1 "
+        + "11.2,3.3 Z M11.2,12.7 A1.5,1.5 0 1 1 14.2,12.7 A1.5,1.5 0 1 1 11.2,12.7 Z M4.8,8 L8,8 M11.4,4.1 "
+        + "L8,8 L11.4,11.9";
+
+    /// <summary>
+    /// A plug with its cable: DriveWire.
+    /// </summary>
+    public const string Plug =
+        "M6,1.5 L6,5.5 M10,1.5 L10,5.5 M4,5.5 L12,5.5 L12,9.5 L4,9.5 Z M8,9.5 L8,12 A2,2 0 0 1 6,14 L4,14";
+
+    /// <summary>
+    /// A centre with four arms: the XMSG hub.
+    /// </summary>
+    public const string Hub =
+        "M6,8 A2,2 0 1 1 10,8 A2,2 0 1 1 6,8 Z M1.7,2.7 A1,1 0 1 1 3.7,2.7 A1,1 0 1 1 1.7,2.7 Z M1.7,13.3 "
+        + "A1,1 0 1 1 3.7,13.3 A1,1 0 1 1 1.7,13.3 Z M12.3,2.7 A1,1 0 1 1 14.3,2.7 A1,1 0 1 1 12.3,2.7 Z "
+        + "M12.3,13.3 A1,1 0 1 1 14.3,13.3 A1,1 0 1 1 12.3,13.3 Z M3.6,3.6 L6.4,6.4 M12.4,3.6 L9.6,6.4 "
+        + "M3.6,12.4 L6.4,9.6 M12.4,12.4 L9.6,9.6";
+
+    /// <summary>
+    /// A machine screen with a title line: the XMSG node.
+    /// </summary>
+    public const string Screen =
+        "M2,3 L14,3 L14,11 L2,11 Z M2,6 L14,6 M8,11 L8,14 M5.5,14 L10.5,14";
+
+    /// <summary>
+    /// Two server boxes on a foot: the COSMOS file server.
+    /// </summary>
+    public const string FileServer =
+        "M2.5,2 L13.5,2 L13.5,6 L2.5,6 Z M2.5,7.5 L13.5,7.5 L13.5,11.5 L2.5,11.5 Z M5.3,4 L5.4,4 M5.3,9.5 "
+        + "L5.4,9.5 M5.5,14 L10.5,14";
+
+    /// <summary>
+    /// A telephone handset: dial-up.
+    /// </summary>
+    public const string Phone =
+        "M3.3,2.7 L6,2.7 L7.3,6 L5.7,7 A7,7 0 0 0 9,10.3 L10,8.7 L13.3,10 L13.3,12.7 A1.3,1.3 0 0 1 12,14 "
+        + "A10.7,10.7 0 0 1 2,4 A1.3,1.3 0 0 1 3.3,2.7 Z";
+
+    /// <summary>
+    /// A disk drive: a drive of this computer.
+    /// </summary>
+    public const string Drive =
+        "M1.5,5 L14.5,5 L14.5,11 L1.5,11 Z M4,8 L8,8 M11.5,8 L11.6,8";
+
+    /// <summary>
+    /// A folder.
+    /// </summary>
+    public const string Folder =
+        "M2,3 L6,3 L7.5,4.5 L14,4.5 L14,13 L2,13 Z";
+
+    /// <summary>
+    /// An arrow into a drive: a mounted volume.
+    /// </summary>
+    public const string Mount =
+        "M2,8.5 L14,8.5 L14,13.5 L2,13.5 Z M8,1.5 L8,6.5 M6,4.5 L8,6.5 L10,4.5 M4.7,11 L4.8,11";
+
+    /// <summary>
+    /// Two stacked units: volumes, a server.
+    /// </summary>
+    public const string Volumes =
+        "M2,2.7 L14,2.7 L14,7 L2,7 Z M2,9 L14,9 L14,13.3 L2,13.3 Z M4.7,4.9 L4.8,4.9 M4.7,11.2 L4.8,11.2";
+
+    /// <summary>
+    /// Four squares: the overview.
+    /// </summary>
+    public const string Overview =
+        "M2,2 L6.7,2 L6.7,6.7 L2,6.7 Z M2,9.3 L6.7,9.3 L6.7,14 L2,14 Z M9.3,2 L14,2 L14,6.7 L9.3,6.7 Z "
+        + "M9.3,9.3 L14,9.3 L14,14 L9.3,14 Z";
+
+    /// <summary>
+    /// Two people: users and groups.
+    /// </summary>
+    public const string Users =
+        "M4,5.3 A2,2 0 1 1 8,5.3 A2,2 0 1 1 4,5.3 Z M2,13.3 A4,4 0 0 1 10,13.3 M9.7,6 A1.6,1.6 0 1 1 12.9,6 "
+        + "A1.6,1.6 0 1 1 9.7,6 Z M10.8,9.4 A3.4,3.4 0 0 1 14,13.3";
+
+    /// <summary>
+    /// A shield: the firewall.
+    /// </summary>
+    public const string Shield =
+        "M8,2 L13.3,4 L13.3,8 C13.3,11.3 11,13.3 8,14 C5,13.3 2.7,11.3 2.7,8 L2.7,4 Z";
+
+    /// <summary>
+    /// A clipboard: limits and audit.
+    /// </summary>
+    public const string Clipboard =
+        "M3.3,2 L12.7,2 L12.7,14 L3.3,14 Z M6,2 L6,4 L10,4 L10,2 M6,7.3 L10,7.3 M6,10 L8.7,10";
+
+    /// <summary>
+    /// An eye: who sees what.
+    /// </summary>
+    public const string Eye =
+        "M1.3,8 C3.5,4.5 5.5,3.3 8,3.3 C10.5,3.3 12.5,4.5 14.7,8 C12.5,11.5 10.5,12.7 8,12.7 C5.5,12.7 "
+        + "3.5,11.5 1.3,8 Z M6,8 A2,2 0 1 1 10,8 A2,2 0 1 1 6,8 Z";
+
+    /// <summary>
+    /// A padlock: files and rights.
+    /// </summary>
+    public const string Lock =
+        "M3.3,7.3 L12.7,7.3 L12.7,14 L3.3,14 Z M5.3,7.3 L5.3,5.3 A2.7,2.7 0 0 1 10.7,5.3 L10.7,7.3";
+
+    /// <summary>
+    /// A stack of platters: disk packs.
+    /// </summary>
+    public const string DiskPack =
+        "M2.7,4 A5.3,2 0 1 1 13.3,4 A5.3,2 0 1 1 2.7,4 Z M2.7,4 L2.7,12 A5.3,2 0 0 0 13.3,12 L13.3,4 M2.7,8 "
+        + "A5.3,2 0 0 0 13.3,8";
+
+    /// <summary>
+    /// A rising line over a base line: telemetry.
+    /// </summary>
+    public const string Chart =
+        "M2,13.3 L14,13.3 M3.3,10.7 L6,6.7 L8.7,8.7 L12.7,3.3";
+
+    /// <summary>
+    /// Lines of text: the log.
+    /// </summary>
+    public const string Lines =
+        "M2.7,3.3 L13.3,3.3 M2.7,6.7 L13.3,6.7 M2.7,10 L9.3,10 M2.7,13.3 L7.3,13.3";
+
+    /// <summary>
+    /// A sheet with a folded corner: a file.
+    /// </summary>
+    public const string Page =
+        "M4,2 L9.5,2 L12.5,5 L12.5,14 L4,14 Z M9.5,2 L9.5,5 L12.5,5";
+
+    /// <summary>
+    /// Three squares and a plus: modules.
+    /// </summary>
+    public const string Modules =
+        "M2,2 L7,2 L7,7 L2,7 Z M9,2 L14,2 L14,7 L9,7 Z M2,9 L7,9 L7,14 L2,14 Z M11.5,9 L11.5,14 M9,11.5 "
+        + "L14,11.5";
+
+    /// <summary>
+    /// A heartbeat line: a monitor page.
+    /// </summary>
+    public const string Pulse =
+        "M1.5,8 L4.7,8 L6.7,3 L9.3,13 L11.3,8 L14.5,8";
+
+    /// <summary>
+    /// A small arrow down: opens a list.
+    /// </summary>
+    public const string ChevronDown =
+        "M4,6 L8,10 L12,6";
+
+    /// <summary>
+    /// The on/off sign: turn on.
+    /// </summary>
+    public const string Power =
+        "M8,1.5 L8,7.5 M4.6,4.2 A5.5,5.5 0 1 0 11.4,4.2";
+
+    /// <summary>
     /// Builds an icon shape: 16 by 16, 1.5 px line, no fill, class <c>line-icon</c> so styles can colour it.
     /// </summary>
     /// <param name="data">

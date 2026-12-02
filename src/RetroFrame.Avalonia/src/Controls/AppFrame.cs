@@ -78,6 +78,12 @@ public sealed class AppFrame : UserControl
         AvaloniaProperty.Register<AppFrame, object?>(nameof(TitleRight));
 
     /// <summary>
+    /// Defines the <see cref="TitleSubject"/> property.
+    /// </summary>
+    public static readonly StyledProperty<object?> TitleSubjectProperty =
+        AvaloniaProperty.Register<AppFrame, object?>(nameof(TitleSubject));
+
+    /// <summary>
     /// Defines the <see cref="TitleMenu"/> property.
     /// </summary>
     public static readonly StyledProperty<object?> TitleMenuProperty =
@@ -177,6 +183,8 @@ public sealed class AppFrame : UserControl
     private readonly SelectableTextBlock _errorText;
     private readonly Button _settings;
     private readonly Image _icon;
+    private readonly TextBlock _name;
+    private readonly ContentControl _subject;
     private readonly ContentControl _keyRow;
     private readonly KeyBinding _cycleKey;
     private TopLevel? _keyOwner;
@@ -208,6 +216,11 @@ public sealed class AppFrame : UserControl
         icon[!Image.SourceProperty] = this[!AppIconProperty];
         TextBlock name = new TextBlock { Name = "AppName", FontSize = 15, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         name[!TextBlock.TextProperty] = this[!AppNameProperty];
+        _name = name;
+        // What is being worked on (a server, a session); it replaces the app's icon and name, which the window's own
+        // title bar already shows (section 2).
+        _subject = new ContentControl { Name = "TitleSubject", VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+        _subject[!ContentProperty] = this[!TitleSubjectProperty];
         // The app's menu, right after its name (section 1: "the menu" follows the app name).
         ContentControl titleMenu = new ContentControl { Name = "TitleMenu", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         titleMenu[!ContentProperty] = this[!TitleMenuProperty];
@@ -215,6 +228,7 @@ public sealed class AppFrame : UserControl
         left.Children.Add(panelButton);
         left.Children.Add(icon);
         left.Children.Add(name);
+        left.Children.Add(_subject);
         left.Children.Add(titleMenu);
         ContentControl titleRight = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         titleRight[!ContentProperty] = this[!TitleRightProperty];
@@ -359,6 +373,16 @@ public sealed class AppFrame : UserControl
     {
         get => GetValue(TitleRightProperty);
         set => SetValue(TitleRightProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets what is being worked on, shown instead of the app's icon and name (which the window's title bar
+    /// already shows), for example the server and its status; null shows the icon and name.
+    /// </summary>
+    public object? TitleSubject
+    {
+        get => GetValue(TitleSubjectProperty);
+        set => SetValue(TitleSubjectProperty, value);
     }
 
     /// <summary>
@@ -570,9 +594,11 @@ public sealed class AppFrame : UserControl
             if (SidePanel is Control panel)
                 MarkSelected(panel);
         }
-        else if (change.Property == AppIconProperty)
+        else if (change.Property == AppIconProperty || change.Property == TitleSubjectProperty)
         {
-            _icon.IsVisible = AppIcon != null;
+            _icon.IsVisible = AppIcon != null && TitleSubject == null;
+            _name.IsVisible = TitleSubject == null;
+            _subject.IsVisible = TitleSubject != null;
         }
         else if (change.Property == SettingsCommandProperty)
         {

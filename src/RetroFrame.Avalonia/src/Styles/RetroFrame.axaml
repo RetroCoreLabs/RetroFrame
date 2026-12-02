@@ -16,7 +16,8 @@
     TextBlock in a status light: status-light, with on / warning / fault
 -->
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:RetroFrame.Avalonia.Controls">
 
   <!-- The data grid draws nothing without its own theme (style guide section 11). -->
   <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
@@ -284,12 +285,14 @@
   </Style>
 
   <!-- Side panel entries (SideNavItem): plain until hovered; the selected one has the selected fill and an accent
-       name. Open shows the full name, the narrow strip only the badge. -->
+       line on its left. Its name is in the text colour: an accent name could not be seen in High Contrast, where
+       the selected fill IS the accent. Open shows the full name, the narrow strip only the badge. -->
   <Style Selector="Button.nav-item">
     <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="2,0,0,0"/>
     <Setter Property="CornerRadius" Value="6"/>
-    <Setter Property="Padding" Value="8,6"/>
+    <Setter Property="Padding" Value="6,6,8,6"/>
     <Setter Property="MinWidth" Value="0"/>
     <Setter Property="Margin" Value="0,1"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
@@ -300,7 +303,8 @@
   </Style>
   <Style Selector="Button.nav-item.chosen /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
   </Style>
   <Style Selector="Button.nav-item TextBlock.nav-badge">
     <Setter Property="IsVisible" Value="False"/>
@@ -313,6 +317,42 @@
   </Style>
   <Style Selector="Border.side-panel.narrow Button.nav-item">
     <Setter Property="Padding" Value="0,6"/>
+  </Style>
+  <!-- The entry's icon and dot: open, the dot is at the end of the row; in the strip it sits in the icon's corner.
+       An entry with an icon never shows the badge. -->
+  <Style Selector="Button.nav-item.has-icon">
+    <Setter Property="Padding" Value="6,3,8,3"/>
+  </Style>
+  <Style Selector="Button.nav-item c|ItemTile">
+    <Setter Property="ShowStatus" Value="False"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-item c|ItemTile">
+    <Setter Property="ShowStatus" Value="True"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-item Grid.nav-row">
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.nav-item Ellipse.nav-dot">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Button.nav-item.has-status Ellipse.nav-dot">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-item Ellipse.nav-dot">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-item.has-icon TextBlock.nav-badge">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <!-- The thin line between groups (SideNavGroup): in the strip, or always when the group has no caption. -->
+  <Style Selector="Border.nav-line">
+    <Setter Property="Height" Value="1"/>
+    <Setter Property="Margin" Value="4,6"/>
+    <Setter Property="Background" Value="{DynamicResource UiSidePanelLineBrush}"/>
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.nav-line.always, Border.side-panel.narrow Border.nav-line">
+    <Setter Property="IsVisible" Value="True"/>
   </Style>
   <!-- A small group heading in the side panel ("SERVERS"); hidden in the narrow strip. -->
   <Style Selector="TextBlock.nav-group">

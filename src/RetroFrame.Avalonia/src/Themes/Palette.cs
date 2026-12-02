@@ -130,4 +130,9 @@ public sealed class Palette
     /// Gets or sets the background behind a terminal or a machine screen; empty means #0C0E10.
     /// </summary>
     public string Screen { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets this theme's shade of every item colour (the icon tiles).
+    /// </summary>
+    public ItemShades Items { get; set; } = new ItemShades();
 }

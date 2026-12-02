@@ -154,5 +154,34 @@ public static class ThemeKeys
         Window, Panel, Raised, Line, LineStrong, Accent, AccentHover, AccentPressed, OnAccent, Text, TextSecondary,
         TextMuted, Dim, Selected, Hover, SidePanel, SidePanelLine, Warning, WarningBackground, Success,
         SuccessBackground, Fault, FaultBackground, FaultText, OnFault, Screen,
+        "UiItemBlueBrush", "UiItemBlueTileBrush",
+        "UiItemTealBrush", "UiItemTealTileBrush",
+        "UiItemIndigoBrush", "UiItemIndigoTileBrush",
+        "UiItemVioletBrush", "UiItemVioletTileBrush",
+        "UiItemMagentaBrush", "UiItemMagentaTileBrush",
+        "UiItemPinkBrush", "UiItemPinkTileBrush",
+        "UiItemSlateBrush", "UiItemSlateTileBrush",
     };
+
+    /// <summary>
+    /// Gets the name of the brush an item colour's icon is drawn with.
+    /// </summary>
+    /// <param name="colour">
+    /// The item colour.
+    /// </param>
+    /// <returns>
+    /// For example <c>UiItemBlueBrush</c>; the text brush for <see cref="ItemColour.None"/>.
+    /// </returns>
+    public static string Item(ItemColour colour) => colour == ItemColour.None ? Text : "UiItem" + colour + "Brush";
+
+    /// <summary>
+    /// Gets the name of the brush behind an item colour's icon: the same colour at about 15%.
+    /// </summary>
+    /// <param name="colour">
+    /// The item colour, not <see cref="ItemColour.None"/>.
+    /// </param>
+    /// <returns>
+    /// For example <c>UiItemBlueTileBrush</c>.
+    /// </returns>
+    public static string ItemTile(ItemColour colour) => "UiItem" + colour + "TileBrush";
 }

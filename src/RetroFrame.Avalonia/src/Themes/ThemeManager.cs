@@ -49,6 +49,9 @@ public sealed class ThemeManager
     /// </summary>
     public const string DefaultDarkThemeId = "RetroDark";
 
+    // The fourth part of the saved line while coloured icons are off.
+    private const string PlainIcons = "PlainIcons";
+
     private readonly List<ThemeDefinition> _themes = new List<ThemeDefinition>();
     private Application? _app;
     private ThemeSaver? _save;
@@ -128,9 +131,16 @@ public sealed class ThemeManager
     public bool IsFollowingWindows => Mode == ThemeMode.FollowWindows;
 
     /// <summary>
-    /// Gets the whole choice as the one line that is saved: mode, light theme and dark theme.
+    /// Gets a value indicating whether item icons are drawn in their own colour on a tinted tile (the setting
+    /// "Coloured icons", on by default); off draws the same icons in the text colour with no tile.
     /// </summary>
-    public string SavedChoice => Mode + ";" + LightThemeId + ";" + DarkThemeId;
+    public bool ColouredIcons { get; private set; } = true;
+
+    /// <summary>
+    /// Gets the whole choice as the one line that is saved: mode, light theme and dark theme, and a fourth part
+    /// <c>PlainIcons</c> only while coloured icons are off.
+    /// </summary>
+    public string SavedChoice => Mode + ";" + LightThemeId + ";" + DarkThemeId + (ColouredIcons ? string.Empty : ";" + PlainIcons);
 
     /// <summary>
     /// Puts every theme's brushes into the app and applies the saved choice.
@@ -158,6 +168,7 @@ public sealed class ThemeManager
         Mode = ThemeMode.FollowWindows;
         LightThemeId = DefaultLightThemeId;
         DarkThemeId = DefaultDarkThemeId;
+        ColouredIcons = true;
         Load(saved);
 
         // Follow Windows: when the operating system switches between light and dark, switch columns with it.
@@ -179,6 +190,21 @@ public sealed class ThemeManager
     public void SetMode(ThemeMode mode, bool persist = true)
     {
         Mode = mode;
+        Refresh(persist);
+    }
+
+    /// <summary>
+    /// Switches coloured item icons on or off at once, in every open window.
+    /// </summary>
+    /// <param name="coloured">
+    /// True for icons in their own colour on a tinted tile; false for the text colour and no tile.
+    /// </param>
+    /// <param name="persist">
+    /// True to save the choice; tests pass false so they never change a saved choice.
+    /// </param>
+    public void SetColouredIcons(bool coloured, bool persist = true)
+    {
+        ColouredIcons = coloured;
         Refresh(persist);
     }
 
@@ -265,8 +291,9 @@ public sealed class ThemeManager
             return;
 
         string[] parts = saved.Split(';');
-        if (parts.Length == 3)
+        if (parts.Length == 3 || parts.Length == 4)
         {
+            ColouredIcons = parts.Length == 3 || parts[3] != PlainIcons;
             if (Enum.TryParse(parts[0], out ThemeMode mode))
                 Mode = mode;
             ThemeDefinition? light = Find(parts[1]);
@@ -379,6 +406,15 @@ public sealed class ThemeManager
         rd[ThemeKeys.OnFault] = new SolidColorBrush(Contrast.TextOn(fault));
         Add(rd, ThemeKeys.Screen, p.Screen.Length != 0 ? p.Screen : "#0C0E10");
 
+        // Item colours: the icon's colour, and the same at about 15% for the tile behind it.
+        AddItem(rd, ItemColour.Blue, p.Items.Blue);
+        AddItem(rd, ItemColour.Teal, p.Items.Teal);
+        AddItem(rd, ItemColour.Indigo, p.Items.Indigo);
+        AddItem(rd, ItemColour.Violet, p.Items.Violet);
+        AddItem(rd, ItemColour.Magenta, p.Items.Magenta);
+        AddItem(rd, ItemColour.Pink, p.Items.Pink);
+        AddItem(rd, ItemColour.Slate, p.Items.Slate);
+
         // Avalonia's Fluent controls (check boxes, sliders, the selected tab, the accent button) take their accent
         // from these colours. Without them they keep Windows' own accent and ignore the theme (the trap the style
         // guide's audit found).
@@ -399,6 +435,13 @@ public sealed class ThemeManager
     private static void Add(ResourceDictionary rd, string key, string hex)
     {
         rd[key] = new SolidColorBrush(Color.Parse(hex));
+    }
+
+    private static void AddItem(ResourceDictionary rd, ItemColour colour, string hex)
+    {
+        Color c = Color.Parse(hex);
+        rd[ThemeKeys.Item(colour)] = new SolidColorBrush(c);
+        rd[ThemeKeys.ItemTile(colour)] = new SolidColorBrush(Color.FromArgb(0x26, c.R, c.G, c.B));
     }
 
     // Multiplies a colour's channels: below 1 darkens, above 1 lightens (capped at white).
@@ -430,10 +473,20 @@ public sealed class ThemeManager
             WarningBackground = "#FFF8DC",
             Warning = "#8A6100",
             SuccessBackground = "#F0F8F0",
-            Success = "#90EE90",
+            Success = "#2E8B3D",
             FaultBackground = "#FDE7E9",
             Fault = "#E81123",
             FaultText = "#C42B1C",
+            Items = new ItemShades
+            {
+                Blue = "#0F62B8",
+                Teal = "#006C7A",
+                Indigo = "#3F4CC4",
+                Violet = "#6B3FC0",
+                Magenta = "#96309F",
+                Pink = "#B0216F",
+                Slate = "#4F5966",
+            },
         }));
 
         // ---- Retro Dark: the reference dark palette of the UI style guide (section 9). Registered under the
@@ -630,6 +683,18 @@ public sealed class ThemeManager
             Fault = "#FF0000",
             FaultText = "#FF6666",
             Dim = "#555555",
+
+            // Lighter than the other dark themes: the selected row is a strong blue.
+            Items = new ItemShades
+            {
+                Blue = "#DCEEFF",
+                Teal = "#C4F6FB",
+                Indigo = "#E4E7FF",
+                Violet = "#EFE4FF",
+                Magenta = "#FBE2FF",
+                Pink = "#FFE3F2",
+                Slate = "#EEF1F4",
+            },
         }));
     }
 }

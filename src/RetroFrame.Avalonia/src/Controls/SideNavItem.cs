@@ -9,16 +9,20 @@ using System;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroFrame.Avalonia.Controls;
 
 /// <summary>
-/// One entry in the side panel: its full name while the panel is open, a short badge while it is a narrow strip.
+/// One entry in the side panel: icon, name and status dot while the panel is open; the icon with the dot in its corner
+/// while it is a narrow strip.
 /// </summary>
 /// <remarks>
-/// UI style guide section 2: the narrow strip shows a short badge per item (D1, 5K, OP) and hover shows the full name.
-/// The selected entry has the theme's selected fill and its name in the accent colour. Put entries in
+/// UI style guide section 2: the narrow strip shows the item's own icon and hover shows the full name. An entry
+/// with neither <see cref="Kind"/> nor <see cref="Icon"/> still shows a short badge (D1, 5K, OP) in the strip.
+/// The selected entry has the theme's selected fill and an accent line on its left. Put entries in
 /// <see cref="AppFrame.SidePanel"/>; the frame switches them between full name and badge.
 /// </remarks>
 public sealed class SideNavItem : Button
@@ -47,6 +51,32 @@ public sealed class SideNavItem : Button
     public static readonly StyledProperty<string> KeyProperty =
         AvaloniaProperty.Register<SideNavItem, string>(nameof(Key), string.Empty);
 
+    /// <summary>
+    /// Defines the <see cref="Kind"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ItemKind> KindProperty =
+        AvaloniaProperty.Register<SideNavItem, ItemKind>(nameof(Kind));
+
+    /// <summary>
+    /// Defines the <see cref="Icon"/> property.
+    /// </summary>
+    public static readonly StyledProperty<string> IconProperty =
+        AvaloniaProperty.Register<SideNavItem, string>(nameof(Icon), string.Empty);
+
+    /// <summary>
+    /// Defines the <see cref="Status"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ItemStatus> StatusProperty =
+        AvaloniaProperty.Register<SideNavItem, ItemStatus>(nameof(Status));
+
+    /// <summary>
+    /// Defines the <see cref="StatusText"/> property.
+    /// </summary>
+    public static readonly StyledProperty<string> StatusTextProperty =
+        AvaloniaProperty.Register<SideNavItem, string>(nameof(StatusText), string.Empty);
+
+    private readonly ItemTile _tile;
+    private readonly Ellipse _dot;
     private readonly TextBlock _full;
     private readonly TextBlock _badge;
 
@@ -59,8 +89,22 @@ public sealed class SideNavItem : Button
         _full.Classes.Add("nav-full");
         _badge = new TextBlock { FontSize = 11, FontWeight = global::Avalonia.Media.FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         _badge.Classes.Add("nav-badge");
+        _tile = new ItemTile { IsVisible = false };
+        _tile[!ItemTile.KindProperty] = this[!KindProperty];
+        _tile[!ItemTile.IconProperty] = this[!IconProperty];
+        _tile[!ItemTile.StatusProperty] = this[!StatusProperty];
+        _dot = new Ellipse { Margin = new Thickness(8, 0, 0, 0) };
+        _dot.Classes.Add("status-dot");
+        _dot.Classes.Add("nav-dot");
+        Grid row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        row.Classes.Add("nav-row");
+        Grid.SetColumn(_full, 1);
+        Grid.SetColumn(_dot, 2);
+        row.Children.Add(_tile);
+        row.Children.Add(_full);
+        row.Children.Add(_dot);
         Panel content = new Panel();
-        content.Children.Add(_full);
+        content.Children.Add(row);
         content.Children.Add(_badge);
         Content = content;
         Classes.Add("nav-item");
@@ -106,6 +150,43 @@ public sealed class SideNavItem : Button
         set => SetValue(IsSelectedProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets the kind of thing this entry is, which gives its colour and icon.
+    /// </summary>
+    public ItemKind Kind
+    {
+        get => GetValue(KindProperty);
+        set => SetValue(KindProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets an icon (path data from <see cref="LineIcons"/>) to use instead of the kind's own.
+    /// </summary>
+    public string Icon
+    {
+        get => GetValue(IconProperty);
+        set => SetValue(IconProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the state of the entry's status dot.
+    /// </summary>
+    public ItemStatus Status
+    {
+        get => GetValue(StatusProperty);
+        set => SetValue(StatusProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the state in words for the tooltip and screen readers; empty uses a plain word for
+    /// <see cref="Status"/>, so colour is never the only signal.
+    /// </summary>
+    public string StatusText
+    {
+        get => GetValue(StatusTextProperty);
+        set => SetValue(StatusTextProperty, value);
+    }
+
     /// <inheritdoc/>
     protected override Type StyleKeyOverride => typeof(Button);
 
@@ -118,12 +199,39 @@ public sealed class SideNavItem : Button
             _full.Text = Text;
             string badge = Badge.Length != 0 ? Badge : (Text.Length > 2 ? Text.Substring(0, 2) : Text);
             _badge.Text = badge.ToUpperInvariant();
-            ToolTip.SetTip(this, Text);
-            AutomationProperties.SetName(this, Text);
+            ShowTip();
+        }
+        else if (change.Property == KindProperty || change.Property == IconProperty)
+        {
+            bool hasIcon = Kind != ItemKind.None || Icon.Length != 0;
+            _tile.IsVisible = hasIcon;
+            _full.Margin = new Thickness(hasIcon ? 8 : 0, 0, 0, 0);
+            Classes.Set("has-icon", hasIcon);
+        }
+        else if (change.Property == StatusProperty || change.Property == StatusTextProperty)
+        {
+            ItemTile.SetDot(_dot, Status);
+            Classes.Set("has-status", Status != ItemStatus.None);
+            ShowTip();
         }
         else if (change.Property == IsSelectedProperty)
         {
             Classes.Set("chosen", IsSelected);
         }
+    }
+
+    private void ShowTip()
+    {
+        string state = StatusText.Length != 0 ? StatusText : Status switch
+        {
+            ItemStatus.Off => "off",
+            ItemStatus.On => "on",
+            ItemStatus.Warning => "warning",
+            ItemStatus.Fault => "fault",
+            _ => string.Empty,
+        };
+        string tip = state.Length != 0 ? Text + " - " + state : Text;
+        ToolTip.SetTip(this, tip);
+        AutomationProperties.SetName(this, tip);
     }
 }
