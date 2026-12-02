@@ -252,6 +252,13 @@
     <Setter Property="HorizontalAlignment" Value="Center"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
   </Style>
+  <!-- A dangerous key is marked by its cap only; the general Button.danger fill is not used on a key. -->
+  <Style Selector="Button.key-command.danger /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.key-command.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
   <Style Selector="Button.key-command.danger Border.key-cap">
     <Setter Property="BorderBrush" Value="{DynamicResource UiFaultBrush}"/>
   </Style>

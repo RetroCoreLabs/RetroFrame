@@ -182,7 +182,16 @@ public class AppFrameTests
             Menu menu = new Menu { Name = "AppMenu" };
             menu.Items.Add(new MenuItem { Header = "_File" });
             frame.TitleMenu = menu;
-            Border keys = new Border { Name = "Keys", Child = new TextBlock { Text = "F1 Help" } };
+            // A dangerous key: only its cap is in the fault colour, the button itself has no fill.
+            Border cap = new Border { Name = "DangerCap", Child = new TextBlock { Text = "F8" } };
+            cap.Classes.Add("key-cap");
+            StackPanel keyContent = new StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal };
+            keyContent.Children.Add(cap);
+            keyContent.Children.Add(new TextBlock { Text = "Delete" });
+            Button dangerKey = new Button { Name = "DangerKey", Content = keyContent };
+            dangerKey.Classes.Add("key-command");
+            dangerKey.Classes.Add("danger");
+            Border keys = new Border { Name = "Keys", Child = dangerKey };
             keys.Classes.Add("key-row");
             frame.KeyRow = keys;
             frame.WorkMargin = new Thickness(12);
@@ -202,6 +211,10 @@ public class AppFrameTests
             Assert.That(keys.Bounds.Height, Is.EqualTo(36), "Key-command row is 36 high");
             Assert.That(keys.Bounds.Width, Is.EqualTo(window.Bounds.Width).Within(0.5), "Full width");
             Assert.That(Find<ContentControl>(window, "WorkArea").Margin, Is.EqualTo(new Thickness(12)));
+            global::Avalonia.Controls.Presenters.ContentPresenter keyFill = FindIn<global::Avalonia.Controls.Presenters.ContentPresenter>(Find<Button>(window, "DangerKey"), "PART_ContentPresenter");
+            Assert.That(keyFill.Background, Is.EqualTo(global::Avalonia.Media.Brushes.Transparent), "A dangerous key has no red fill");
+            Assert.That(window.TryFindResource(ThemeKeys.Fault, window.ActualThemeVariant, out object? fault), Is.True);
+            Assert.That(((global::Avalonia.Media.ISolidColorBrush)Find<Border>(window, "DangerCap").BorderBrush!).Color, Is.EqualTo(((global::Avalonia.Media.ISolidColorBrush)fault!).Color), "Its cap is in the fault colour");
             Save(window, "menu-and-key-row");
 
             frame.KeyRow = null;
@@ -275,6 +288,20 @@ public class AppFrameTests
         }
 
         Assert.Fail(name + " is not in the frame");
+        return null!;
+    }
+
+    private static T FindIn<T>(Visual owner, string name)
+        where T : Control
+    {
+        using IEnumerator<Visual> e = owner.GetVisualDescendants().GetEnumerator();
+        while (e.MoveNext())
+        {
+            if (e.Current is T control && control.Name == name)
+                return control;
+        }
+
+        Assert.Fail(name + " is not inside " + owner);
         return null!;
     }
 
