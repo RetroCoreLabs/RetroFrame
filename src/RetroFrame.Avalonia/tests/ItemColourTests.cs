@@ -132,6 +132,9 @@ public class ItemColourTests
         ItemKind[] places = { ItemKind.Drive, ItemKind.UserFolder, ItemKind.Mount, ItemKind.Server };
         AssertDifferentColours(modules);
         AssertDifferentColours(places);
+        // RetroTerm's terminal connections, listed together in its side panel.
+        ItemKind[] connections = { ItemKind.Telnet, ItemKind.Ssh, ItemKind.RawTcp, ItemKind.Serial, ItemKind.Ibm3270, ItemKind.Gateway };
+        AssertDifferentColours(connections);
     }
 
     /// <summary>

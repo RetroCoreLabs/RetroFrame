@@ -40,6 +40,14 @@ public static class ItemKinds
         ItemKind.UserFolder => ItemColour.Blue,
         ItemKind.Mount => ItemColour.Violet,
         ItemKind.Server => ItemColour.Teal,
+        // RetroTerm's terminal connections; Telnet, SSH and the gateway in the hues of their
+        // protocol badges in RetroTerm's Manage Connections (teal, blue, violet).
+        ItemKind.Telnet => ItemColour.Teal,
+        ItemKind.Ssh => ItemColour.Blue,
+        ItemKind.RawTcp => ItemColour.Magenta,
+        ItemKind.Serial => ItemColour.Slate,
+        ItemKind.Ibm3270 => ItemColour.Indigo,
+        ItemKind.Gateway => ItemColour.Violet,
         _ => ItemColour.None,
     };
 
@@ -65,6 +73,12 @@ public static class ItemKinds
         ItemKind.UserFolder => LineIcons.Folder,
         ItemKind.Mount => LineIcons.Mount,
         ItemKind.Server => LineIcons.Volumes,
+        ItemKind.Telnet => LineIcons.Prompt,
+        ItemKind.Ssh => LineIcons.Key,
+        ItemKind.RawTcp => LineIcons.Arrows,
+        ItemKind.Serial => LineIcons.SerialPort,
+        ItemKind.Ibm3270 => LineIcons.BlockTerminal,
+        ItemKind.Gateway => LineIcons.Gateway,
         _ => string.Empty,
     };
 }

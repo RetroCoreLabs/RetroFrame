@@ -259,4 +259,40 @@ public static class LineIcons
         path.Classes.Add("line-icon");
         return path;
     }
+
+    /// <summary>
+    /// A terminal prompt: a screen with a chevron and a cursor line (a Telnet connection).
+    /// </summary>
+    public const string Prompt =
+        "M2,3 L14,3 L14,13 L2,13 Z M4.5,6 L7,8 L4.5,10 M8,10.5 L11.5,10.5";
+
+    /// <summary>
+    /// A key (an SSH connection).
+    /// </summary>
+    public const string Key =
+        "M1.5,8 A3,3 0 1 1 7.5,8 A3,3 0 1 1 1.5,8 Z M7.5,8 L14.5,8 M12.5,8 L12.5,10.5 M14.5,8 L14.5,10";
+
+    /// <summary>
+    /// Two arrows going opposite ways (a plain TCP connection).
+    /// </summary>
+    public const string Arrows =
+        "M2,5.5 L12,5.5 M9.5,3 L12,5.5 L9.5,8 M14,10.5 L4,10.5 M6.5,8 L4,10.5 L6.5,13";
+
+    /// <summary>
+    /// A nine-pin serial connector (a serial port).
+    /// </summary>
+    public const string SerialPort =
+        "M1.5,4.5 L14.5,4.5 L12.5,11.5 L3.5,11.5 Z M4.5,7 L5,7 M7.75,7 L8.25,7 M11,7 L11.5,7 M6,9.3 L6.5,9.3 M9.5,9.3 L10,9.3";
+
+    /// <summary>
+    /// A block-mode terminal: a screen with a block cursor over its keyboard (IBM 3270).
+    /// </summary>
+    public const string BlockTerminal =
+        "M2,2 L14,2 L14,10 L2,10 Z M4.5,5 L7.5,5 L7.5,7.5 L4.5,7.5 Z M3,12 L13,12 L13,14.5 L3,14.5 Z";
+
+    /// <summary>
+    /// An arch (a gateway between two networks).
+    /// </summary>
+    public const string Gateway =
+        "M1.5,13.5 L14.5,13.5 M3,13.5 L3,7.5 A5,5 0 0 1 13,7.5 L13,13.5 M8,1.5 L8,2.5";
 }

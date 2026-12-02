@@ -74,4 +74,34 @@ public enum ItemKind
     /// A saved server connection.
     /// </summary>
     Server,
+
+    /// <summary>
+    /// A Telnet terminal connection (RetroTerm).
+    /// </summary>
+    Telnet,
+
+    /// <summary>
+    /// An SSH terminal connection (RetroTerm).
+    /// </summary>
+    Ssh,
+
+    /// <summary>
+    /// A plain TCP terminal connection, with no protocol of its own (RetroTerm).
+    /// </summary>
+    RawTcp,
+
+    /// <summary>
+    /// A terminal on a serial port (RetroTerm).
+    /// </summary>
+    Serial,
+
+    /// <summary>
+    /// An IBM 3270 terminal over TN3270 (RetroTerm).
+    /// </summary>
+    Ibm3270,
+
+    /// <summary>
+    /// A terminal reached through the ND-100 gateway (RetroTerm).
+    /// </summary>
+    Gateway,
 }
