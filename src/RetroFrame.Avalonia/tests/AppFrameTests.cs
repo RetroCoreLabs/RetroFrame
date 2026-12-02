@@ -428,7 +428,7 @@ public class AppFrameTests
         Assert.That(frame, Is.Not.Null);
         string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "app-frame");
         Directory.CreateDirectory(folder);
-        frame!.Save(Path.Combine(folder, name + ".png"));
+        frame!.Save(Path.Combine(folder, name + ".png"), global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 
     // A command that runs a test's counter.

@@ -67,7 +67,7 @@ public class PageTabsTests
             Assert.That(frame, Is.Not.Null);
             string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "page-tabs");
             Directory.CreateDirectory(folder);
-            frame!.Save(Path.Combine(folder, "tabs.png"));
+            frame!.Save(Path.Combine(folder, "tabs.png"), global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
 
             window.KeyPressQwerty(PhysicalKey.W, RawInputModifiers.Control);
             Dispatcher.UIThread.RunJobs();

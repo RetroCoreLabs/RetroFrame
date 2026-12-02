@@ -173,7 +173,7 @@ public class ThemePickerTests
         Assert.That(frame, Is.Not.Null);
         string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "theme-picker");
         Directory.CreateDirectory(folder);
-        frame!.Save(Path.Combine(folder, name + ".png"));
+        frame!.Save(Path.Combine(folder, name + ".png"), global::Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
     }
 
     private static T FindInPopup<T>(Window window, string name)
