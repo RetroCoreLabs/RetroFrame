@@ -183,6 +183,37 @@ public class ItemColourTests
     }
 
     /// <summary>
+    /// A section name shows its picture while "Coloured icons" is on and only its name when it is off, at once.
+    /// </summary>
+    [AvaloniaTest]
+    public void SectionPicture_FollowsColouredIcons()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("RetroDark", persist: false);
+        ThemeManager.Instance.SetColouredIcons(true, persist: false);
+        SideNavGroup group = new SideNavGroup { Picture = "🧩", Text = "Modules" };
+        Window window = new Window { Content = group };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            TextBlock caption = WithClass<TextBlock>(group, "nav-group");
+            Assert.That(caption.Text, Is.EqualTo("🧩  MODULES"));
+            ThemeManager.Instance.SetColouredIcons(false, persist: false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(caption.Text, Is.EqualTo("MODULES"));
+            ThemeManager.Instance.SetColouredIcons(true, persist: false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(caption.Text, Is.EqualTo("🧩  MODULES"));
+        }
+        finally
+        {
+            window.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
+    /// <summary>
     /// A row with an icon: open it shows tile, name and dot at the end; as a strip the tile with the dot in its corner
     /// and no letters. The group caption becomes a line. The state is in the tooltip. Pictures are saved per theme.
     /// </summary>
