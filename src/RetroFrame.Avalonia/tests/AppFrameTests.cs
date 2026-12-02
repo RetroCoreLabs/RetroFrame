@@ -75,6 +75,108 @@ public class AppFrameTests
     }
 
     /// <summary>
+    /// Dragging the open panel's edge changes its width, below 120 it snaps to the strip and dragging back opens it;
+    /// a double-click goes back to 240.
+    /// </summary>
+    [AvaloniaTest]
+    public void SidePanel_EdgeIsDragged()
+    {
+        (Window window, AppFrame frame) = Open();
+        try
+        {
+            Border side = Find<Border>(window, "SidePanelHost");
+            Drag(window, 238, 320);
+            Assert.That(side.Bounds.Width, Is.EqualTo(320));
+            Assert.That(frame.SidePanelWidth, Is.EqualTo(320));
+
+            window.MouseDown(new Point(318, 200), MouseButton.Left);
+            window.MouseMove(new Point(60, 200));
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Narrow), "below 120 it is the strip");
+            Assert.That(Find<Border>(window, "SidePanelEdge").IsVisible, Is.True, "the edge stays while it is dragged");
+            window.MouseMove(new Point(200, 200));
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Open), "the same drag can be taken back");
+            Assert.That(side.Bounds.Width, Is.EqualTo(200));
+            window.MouseUp(new Point(200, 200), MouseButton.Left);
+            window.MouseMove(new Point(196, 200));
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(side.Bounds.Width, Is.EqualTo(200), "nothing moves after the button is let go");
+
+            window.MouseDown(new Point(198, 200), MouseButton.Left);
+            window.MouseUp(new Point(198, 200), MouseButton.Left);
+            window.MouseDown(new Point(198, 200), MouseButton.Left);
+            window.MouseUp(new Point(198, 200), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(side.Bounds.Width, Is.EqualTo(AppFrame.OpenWidth), "a double-click restores the width");
+
+            frame.SidePanelWidth = 10;
+            Assert.That(frame.SidePanelWidth, Is.EqualTo(AppFrame.SmallestOpenWidth), "a bad saved width is put right");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// A frame made narrower than 600 moves an open panel to the strip and back when it is widened, unless the user
+    /// chose a state since; the choice an app keeps stays open meanwhile.
+    /// </summary>
+    [AvaloniaTest]
+    public void SidePanel_NarrowFrameMakesItAStrip()
+    {
+        (Window window, AppFrame frame) = Open();
+        try
+        {
+            Resize(window, 590);
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Narrow));
+            Assert.That(frame.ChosenSidePanelState, Is.EqualTo(SidePanelState.Open), "what an app saves");
+            Resize(window, 900);
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Open));
+
+            Resize(window, 590);
+            frame.SidePanelState = SidePanelState.Open;
+            Resize(window, 580);
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Open), "opened by hand it stays open");
+
+            frame.SidePanelState = SidePanelState.Narrow;
+            Resize(window, 900);
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Narrow), "a strip chosen by hand stays a strip");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The summary shows only while the panel is hidden, and a click on it opens the panel.
+    /// </summary>
+    [AvaloniaTest]
+    public void SidePanel_SummaryStandsInWhenHidden()
+    {
+        (Window window, AppFrame frame) = Open();
+        try
+        {
+            Button summary = Find<Button>(window, "SidePanelSummary");
+            frame.SidePanelSummary = "1 of 4 connected";
+            Assert.That(summary.IsVisible, Is.False);
+            frame.SidePanelState = SidePanelState.Hidden;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(summary.IsEffectivelyVisible, Is.True);
+            Assert.That(summary.Content, Is.EqualTo("1 of 4 connected"));
+            Click(summary);
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Open));
+            Assert.That(summary.IsVisible, Is.False);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
     /// The error strip shows while there is an error, and Dismiss runs the app's command and raises the event.
     /// </summary>
     [AvaloniaTest]
@@ -256,6 +358,20 @@ public class AppFrameTests
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return (window, frame);
+    }
+
+    private static void Drag(Window window, double from, double to)
+    {
+        window.MouseDown(new Point(from, 200), MouseButton.Left);
+        window.MouseMove(new Point(to, 200));
+        window.MouseUp(new Point(to, 200), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void Resize(Window window, double width)
+    {
+        window.Width = width;
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static void Click(Button button)

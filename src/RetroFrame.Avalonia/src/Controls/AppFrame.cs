@@ -27,7 +27,8 @@ namespace RetroFrame.Avalonia.Controls;
 ///  - Title row: the side-panel button, the app icon and name, then the app's own controls on the right
 ///    (<see cref="TitleRight"/>).
 ///  - Side panel (<see cref="SidePanel"/>): open 240, narrow strip 48 or hidden; the side-panel button and Ctrl+B
-///    cycle the three. <see cref="SideNavItem"/> entries switch between full name and badge by themselves.
+///    cycle the three. The open panel's edge can be dragged (<see cref="SidePanelWidth"/>); a frame made narrower than
+///    600 moves an open panel to the strip by itself. <see cref="SideNavItem"/> entries switch between full name and badge by themselves.
 ///  - Error strip: red, at the top of the work area, shown while <see cref="ErrorMessage"/> has text; its Dismiss
 ///    button raises <see cref="ErrorDismissed"/> (section 7: errors never go in the bottom row).
 ///  - Work area: <see cref="Work"/>.
@@ -47,6 +48,16 @@ public sealed class AppFrame : UserControl
     /// The side panel's width as a narrow strip (section 2).
     /// </summary>
     public const double NarrowWidth = 48;
+
+    /// <summary>
+    /// The narrowest an open side panel can be; dragging its edge below this snaps to the strip (section 2).
+    /// </summary>
+    public const double SmallestOpenWidth = 120;
+
+    /// <summary>
+    /// A frame made narrower than this moves an open side panel to the strip by itself (section 2).
+    /// </summary>
+    public const double AutoNarrowBelow = 600;
 
     /// <summary>
     /// Defines the <see cref="AppName"/> property.
@@ -98,6 +109,20 @@ public sealed class AppFrame : UserControl
             defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
 
     /// <summary>
+    /// Defines the <see cref="SidePanelWidth"/> property.
+    /// </summary>
+    public static readonly StyledProperty<double> SidePanelWidthProperty =
+        AvaloniaProperty.Register<AppFrame, double>(nameof(SidePanelWidth), OpenWidth,
+            defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay,
+            coerce: (_, width) => double.IsFinite(width) ? Math.Max(width, SmallestOpenWidth) : OpenWidth);
+
+    /// <summary>
+    /// Defines the <see cref="SidePanelSummary"/> property.
+    /// </summary>
+    public static readonly StyledProperty<string?> SidePanelSummaryProperty =
+        AvaloniaProperty.Register<AppFrame, string?>(nameof(SidePanelSummary));
+
+    /// <summary>
     /// Defines the <see cref="Work"/> property.
     /// </summary>
     public static readonly StyledProperty<object?> WorkProperty =
@@ -146,6 +171,8 @@ public sealed class AppFrame : UserControl
         AvaloniaProperty.Register<AppFrame, string?>(nameof(SelectedNavKey));
 
     private readonly Border _side;
+    private readonly Border _edge;
+    private readonly Button _summary;
     private readonly Border _errorStrip;
     private readonly SelectableTextBlock _errorText;
     private readonly Button _settings;
@@ -153,6 +180,15 @@ public sealed class AppFrame : UserControl
     private readonly ContentControl _keyRow;
     private readonly KeyBinding _cycleKey;
     private TopLevel? _keyOwner;
+
+    // True while the edge of the side panel is dragged.
+    private bool _dragging;
+
+    // True while the panel is a strip only because the frame is narrow; the user's own choice was open.
+    private bool _autoNarrow;
+
+    // True while the frame itself changes the state, so that is not taken for the user's choice.
+    private bool _changingState;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AppFrame"/> class.
@@ -221,6 +257,21 @@ public sealed class AppFrame : UserControl
         middle.Children.Add(_side);
         middle.Children.Add(workArea);
 
+        // The open panel's edge, over its right border: drag it, or double-click it to go back to the first width.
+        _edge = new Border
+        {
+            Name = "SidePanelEdge",
+            Width = 6,
+            Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Cursor = new Cursor(StandardCursorType.SizeWestEast),
+        };
+        _edge.PointerPressed += OnEdgePressed;
+        _edge.PointerMoved += OnEdgeMoved;
+        _edge.PointerReleased += OnEdgeReleased;
+        _edge.PointerCaptureLost += (_, _) => EndDrag();
+        middle.Children.Add(_edge);
+
         // ---- Bottom row ----
         _settings = new Button { Content = LineIcons.Make(LineIcons.Gear), Name = "SettingsButton", IsVisible = false };
         _settings.Classes.Add("icon");
@@ -239,11 +290,18 @@ public sealed class AppFrame : UserControl
         status[!TextBlock.TextProperty] = this[!StatusTextProperty];
         ContentControl right = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         right[!ContentProperty] = this[!BottomRightProperty];
-        Grid bottomGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+
+        // Stands in for a hidden side panel; a click opens the panel (section 2).
+        _summary = new Button { Name = "SidePanelSummary", IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        ToolTip.SetTip(_summary, "Open the side panel");
+        _summary.Click += (_, _) => SidePanelState = SidePanelState.Open;
+        Grid bottomGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto") };
         Grid.SetColumn(status, 1);
-        Grid.SetColumn(right, 2);
+        Grid.SetColumn(_summary, 2);
+        Grid.SetColumn(right, 3);
         bottomGrid.Children.Add(toolRow);
         bottomGrid.Children.Add(status);
+        bottomGrid.Children.Add(_summary);
         bottomGrid.Children.Add(right);
         Border bottom = new Border { Child = bottomGrid, Name = "BottomRow" };
         bottom.Classes.Add("bottom-row");
@@ -348,6 +406,32 @@ public sealed class AppFrame : UserControl
     {
         get => GetValue(SidePanelStateProperty);
         set => SetValue(SidePanelStateProperty, value);
+    }
+
+    /// <summary>
+    /// Gets the state the user chose: the same as <see cref="SidePanelState"/>, but open while the panel is a strip only
+    /// because the frame is narrow. An app keeps this one between runs.
+    /// </summary>
+    public SidePanelState ChosenSidePanelState => _autoNarrow ? SidePanelState.Open : SidePanelState;
+
+    /// <summary>
+    /// Gets or sets the open side panel's width, never below <see cref="SmallestOpenWidth"/>; an app keeps it between
+    /// runs.
+    /// </summary>
+    public double SidePanelWidth
+    {
+        get => GetValue(SidePanelWidthProperty);
+        set => SetValue(SidePanelWidthProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the bottom-row text that stands in for a hidden side panel ("1 of 4 connected"); null or empty
+    /// shows none. Clicking it opens the panel.
+    /// </summary>
+    public string? SidePanelSummary
+    {
+        get => GetValue(SidePanelSummaryProperty);
+        set => SetValue(SidePanelSummaryProperty, value);
     }
 
     /// <summary>
@@ -459,7 +543,18 @@ public sealed class AppFrame : UserControl
         base.OnPropertyChanged(change);
         if (change.Property == SidePanelStateProperty)
         {
+            // A state somebody chose stays, also when the frame is widened again.
+            if (!_changingState)
+                _autoNarrow = false;
             ShowSidePanel();
+        }
+        else if (change.Property == SidePanelWidthProperty || change.Property == SidePanelSummaryProperty)
+        {
+            ShowSidePanel();
+        }
+        else if (change.Property == BoundsProperty)
+        {
+            OnWidthChanged(change.GetOldValue<Rect>().Width, change.GetNewValue<Rect>().Width);
         }
         else if (change.Property == KeyRowProperty)
         {
@@ -515,8 +610,91 @@ public sealed class AppFrame : UserControl
     {
         SidePanelState state = SidePanelState;
         _side.IsVisible = state != SidePanelState.Hidden;
-        _side.Width = state == SidePanelState.Narrow ? NarrowWidth : OpenWidth;
+        _side.Width = state == SidePanelState.Narrow ? NarrowWidth : SidePanelWidth;
         _side.Classes.Set("narrow", state == SidePanelState.Narrow);
+
+        // The edge stays while it is dragged, so a drag that snapped to the strip can be taken back.
+        _edge.IsVisible = state == SidePanelState.Open || _dragging;
+        _summary.Content = SidePanelSummary;
+        _summary.IsVisible = state == SidePanelState.Hidden && !string.IsNullOrEmpty(SidePanelSummary);
+    }
+
+    // Only going past the limit counts, so a panel opened by hand in a narrow frame stays open.
+    private void OnWidthChanged(double before, double now)
+    {
+        if (now <= 0)
+            return;
+        if (now < AutoNarrowBelow && (before >= AutoNarrowBelow || before <= 0))
+        {
+            if (SidePanelState != SidePanelState.Open)
+                return;
+            _autoNarrow = true;
+            ChangeState(SidePanelState.Narrow);
+        }
+        else if (now >= AutoNarrowBelow && _autoNarrow)
+        {
+            ChangeState(SidePanelState.Open);
+            _autoNarrow = false;
+        }
+    }
+
+    private void ChangeState(SidePanelState state)
+    {
+        _changingState = true;
+        try
+        {
+            SidePanelState = state;
+        }
+        finally
+        {
+            _changingState = false;
+        }
+    }
+
+    private void OnEdgePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(_edge).Properties.IsLeftButtonPressed)
+            return;
+        e.Handled = true;
+        if (e.ClickCount == 2)
+        {
+            EndDrag();
+            SidePanelWidth = OpenWidth;
+            return;
+        }
+
+        _dragging = true;
+        e.Pointer.Capture(_edge);
+    }
+
+    private void OnEdgeMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_dragging)
+            return;
+        double width = e.GetPosition(this).X;
+        if (width < SmallestOpenWidth)
+        {
+            SidePanelState = SidePanelState.Narrow;
+            return;
+        }
+
+        // Some of the work area stays in view.
+        SidePanelWidth = Math.Min(width, Bounds.Width - SmallestOpenWidth);
+        SidePanelState = SidePanelState.Open;
+    }
+
+    private void OnEdgeReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        e.Pointer.Capture(null);
+        EndDrag();
+    }
+
+    private void EndDrag()
+    {
+        if (!_dragging)
+            return;
+        _dragging = false;
+        ShowSidePanel();
     }
 
     private void OnDismissClick(object? sender, RoutedEventArgs e)
