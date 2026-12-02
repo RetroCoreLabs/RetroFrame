@@ -1,0 +1,171 @@
+//
+// SPDX-License-Identifier: MIT
+// Copyright (c) 1985-2026 Ronny Hansen
+// RetroCore Labs — https://github.com/RetroCoreLabs
+// RetroFrame - One look for every Retro desktop app
+//
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.NUnit;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using NUnit.Framework;
+using RetroFrame.Avalonia.Controls;
+using RetroFrame.Avalonia.Themes;
+
+namespace RetroFrame.Avalonia.Tests;
+
+/// <summary>
+/// The ready-made settings page (UI style guide sections 4 and 14).
+/// </summary>
+[TestFixture]
+public class SettingsTabTests
+{
+    /// <summary>
+    /// Appearance is first and About last, whatever the app adds; picking a section shows it.
+    /// </summary>
+    [AvaloniaTest]
+    public void Sections_AppearanceFirstAboutLast()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("RetroDark", persist: false);
+        TextBlock mine = new TextBlock { Text = "The serial ports" };
+        SettingsTab tab = new SettingsTab { About = "RetroTest 1.0" };
+        Window window = Open(tab);
+        try
+        {
+            tab.Sections.Add(new SettingsSection { Title = "Serial ports", Content = mine });
+            tab.Sections.Add(new SettingsSection { Title = "Printing", Content = "Printer" });
+            Dispatcher.UIThread.RunJobs();
+            ListBox list = Named<ListBox>(window, "SettingsSections");
+            List<string> titles = new List<string>();
+            for (int i = 0; i < list.ItemCount; i++)
+                titles.Add(list.Items[i]!.ToString()!);
+            Assert.That(titles, Is.EqualTo(new[] { "Appearance", "Serial ports", "Printing", "About" }));
+            Assert.That(list.SelectedIndex, Is.EqualTo(0));
+            Assert.That(Has<ThemeChoices>(window), Is.True);
+            Save(window, "settings-RetroDark");
+
+            list.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(tab.SelectedSection, Is.EqualTo("Serial ports"));
+            Assert.That(mine.IsEffectivelyVisible, Is.True);
+            Assert.That(Has<ThemeChoices>(window), Is.False);
+
+            tab.SelectedSection = SettingsTab.AboutTitle;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(list.SelectedIndex, Is.EqualTo(3));
+            Assert.That(Named<SelectableTextBlock>(window, "SettingsAbout").Text, Is.EqualTo("RetroTest 1.0"));
+        }
+        finally
+        {
+            window.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
+    /// <summary>
+    /// The buttons are there when there is something to save and run the app's commands; the restart bar and the error
+    /// strip show their text, and Dismiss closes the strip.
+    /// </summary>
+    [AvaloniaTest]
+    public void SaveCancelRestartAndError()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("Light", persist: false);
+        SettingsTab tab = new SettingsTab();
+        Window window = Open(tab);
+        try
+        {
+            StackPanel buttons = Named<StackPanel>(window, "SettingsButtons");
+            Assert.That(buttons.IsEffectivelyVisible, Is.False, "Nothing waits for Save");
+            Count save = new Count();
+            Count cancel = new Count();
+            tab.SaveCommand = save;
+            tab.CancelCommand = cancel;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(buttons.IsEffectivelyVisible, Is.True);
+            Button saveButton = Named<Button>(window, "SettingsSave");
+            Assert.That(saveButton.IsDefault, Is.True);
+            Assert.That(Named<Button>(window, "SettingsCancel").IsCancel, Is.True);
+            Assert.That(buttons.Children[0], Is.SameAs(saveButton), "Main action first");
+            window.KeyPressQwerty(global::Avalonia.Input.PhysicalKey.Enter, global::Avalonia.Input.RawInputModifiers.None);
+            window.KeyPressQwerty(global::Avalonia.Input.PhysicalKey.Escape, global::Avalonia.Input.RawInputModifiers.None);
+            Assert.That(save.Times, Is.EqualTo(1), "Enter saves");
+            Assert.That(cancel.Times, Is.EqualTo(1), "Esc cancels");
+
+            Border restart = Named<Border>(window, "SettingsRestart");
+            Border error = Named<Border>(window, "SettingsError");
+            Assert.That(restart.IsVisible || error.IsVisible, Is.False);
+            tab.RestartMessage = "Restart the machine to apply.";
+            tab.ErrorMessage = "The settings were not saved: the disk is full.";
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(restart.IsEffectivelyVisible && error.IsEffectivelyVisible, Is.True);
+            Save(window, "settings-Light");
+            Named<Button>(window, "SettingsDismiss").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(tab.ErrorMessage, Is.Null);
+            Assert.That(error.IsVisible, Is.False);
+        }
+        finally
+        {
+            window.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
+    private static Window Open(SettingsTab tab)
+    {
+        Window window = new Window { Width = 900, Height = 600, Content = new Border { Child = tab, Padding = new Thickness(24) } };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static bool Has<T>(Visual under)
+        where T : Visual => under.FindDescendantOfType<T>() != null;
+
+    private static T Named<T>(Visual under, string name)
+        where T : Control
+    {
+        List<Visual> all = new List<Visual>(under.GetVisualDescendants());
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is T c && c.Name == name)
+                return c;
+        }
+
+        throw new AssertionException("No " + typeof(T).Name + " named " + name);
+    }
+
+    private static void Save(Window window, string name)
+    {
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "app-frame");
+        Directory.CreateDirectory(folder);
+        window.CaptureRenderedFrame()!.Save(Path.Combine(folder, name + ".png"), PngBitmapEncoderOptions.Default);
+    }
+
+    private sealed class Count : ICommand
+    {
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public int Times { get; private set; }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter) => Times++;
+    }
+}

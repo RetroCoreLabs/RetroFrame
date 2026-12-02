@@ -17,11 +17,13 @@ The rules it follows are the UI style guide in the
 - **Styles** (`avares://RetroFrame.Avalonia/Styles/RetroFrame.axaml`): the fonts, the five text sizes, buttons
   (accent, danger, icon), the card, the red error strip, the title row, the bottom row, status lights and
   the data grid.
+- **Frame parts** (`RetroFrame.Avalonia.Controls`): `AppFrame` (title row, side panel, work area, bottom row),
+  `PageTabs`, `SideMenu` (filter, grouping, rows, description), `SettingsTab` (sections, Appearance, About, Save and
+  Cancel), `ThemePickerButton` and `ThemeChoices`, item tiles and icons, `WindowPlacement`.
 - **Contrast** (`RetroFrame.Avalonia.Themes.Contrast`): the contrast calculation the tests check every theme
   with.
 
-The frame parts (side panel, bottom row control), the dialog helper, window size memory and the UI
-command layer for the in-app MCP servers come next.
+The dialog helper and the UI command layer for the in-app MCP servers come next.
 
 ## Using it
 

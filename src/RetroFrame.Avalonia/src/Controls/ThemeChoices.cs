@@ -1,0 +1,205 @@
+//
+// SPDX-License-Identifier: MIT
+// Copyright (c) 1985-2026 Ronny Hansen
+// RetroCore Labs — https://github.com/RetroCoreLabs
+// RetroFrame - One look for every Retro desktop app
+//
+
+using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.VisualTree;
+using RetroFrame.Avalonia.Themes;
+
+namespace RetroFrame.Avalonia.Controls;
+
+/// <summary>
+/// The theme choices: the three mode buttons and the two columns of themes. Used in the theme picker's pop-up and in
+/// the Appearance section of the settings.
+/// </summary>
+/// <remarks>
+/// UI style guide section 9. A click applies and saves at once. The Up and Down arrows move through a column.
+/// </remarks>
+public sealed class ThemeChoices : UserControl
+{
+    private readonly Button _lightMode;
+    private readonly Button _darkMode;
+    private readonly Button _followMode;
+    private readonly Border _lightBadge;
+    private readonly Border _darkBadge;
+    private readonly List<ThemeRow> _rows = new List<ThemeRow>();
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ThemeChoices"/> class.
+    /// </summary>
+    public ThemeChoices()
+    {
+        _lightMode = ModeButton(LineIcons.Sun, "Light", "ModeLight", ThemeMode.Light);
+        _darkMode = ModeButton(LineIcons.Moon, "Dark", "ModeDark", ThemeMode.Dark);
+        _followMode = ModeButton(LineIcons.Monitor, "Follow Windows", "ModeFollow", ThemeMode.FollowWindows);
+
+        StackPanel modes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        modes.Children.Add(_lightMode);
+        modes.Children.Add(_darkMode);
+        modes.Children.Add(_followMode);
+
+        _lightBadge = Badge();
+        _darkBadge = Badge();
+        Grid columns = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,*") };
+        Control light = Column("Light theme", _lightBadge, true);
+        Control dark = Column("Dark theme", _darkBadge, false);
+        Grid.SetColumn(dark, 2);
+        columns.Children.Add(light);
+        columns.Children.Add(dark);
+
+        Border line = new Border { Height = 1 };
+        line.Classes.Add("divider");
+
+        StackPanel body = new StackPanel { Spacing = 12 };
+        body.Children.Add(modes);
+        body.Children.Add(line);
+        body.Children.Add(columns);
+        Content = body;
+        KeyDown += OnChoiceKeyDown;
+
+        ThemeManager.Instance.Applied += OnThemeApplied;
+        Show();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        ThemeManager.Instance.Applied -= OnThemeApplied;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        ThemeManager.Instance.Applied -= OnThemeApplied;
+        ThemeManager.Instance.Applied += OnThemeApplied;
+        Show();
+    }
+
+    private static Border Badge()
+    {
+        TextBlock text = new TextBlock { Text = "Active", FontSize = 11 };
+        text.Classes.Add("on-accent");
+        Border badge = new Border { Child = text, Padding = new Thickness(6, 1), CornerRadius = new CornerRadius(6) };
+        badge.Classes.Add("accent-badge");
+        return badge;
+    }
+
+    private Button ModeButton(string icon, string name, string id, ThemeMode mode)
+    {
+        Button b = new Button { Content = LineIcons.Make(icon), Name = id, Width = 40, Height = 32, MinWidth = 0 };
+        b.Classes.Add("mode-choice");
+        ToolTip.SetTip(b, name);
+        AutomationProperties.SetName(b, name);
+        b.Click += (_, _) => ThemeManager.Instance.SetMode(mode);
+        return b;
+    }
+
+    private Control Column(string title, Border badge, bool lightColumn)
+    {
+        TextBlock heading = new TextBlock { Text = title, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+        heading.Classes.Add("secondary");
+        StackPanel head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        head.Children.Add(heading);
+        head.Children.Add(badge);
+
+        // The rows are buttons: the Up and Down arrows move the focus inside the column (OnPanelKeyDown), Enter or
+        // Space presses the focused row, which picks it.
+        StackPanel list = new StackPanel { Spacing = 2 };
+        IReadOnlyList<ThemeDefinition> themes = ThemeManager.Instance.Themes;
+        for (int i = 0; i < themes.Count; i++)
+        {
+            if (themes[i].IsLight != lightColumn)
+                continue;
+            ThemeRow row = new ThemeRow(themes[i].Id, themes[i].DisplayName);
+            _rows.Add(row);
+            list.Children.Add(row.Button);
+        }
+
+        StackPanel column = new StackPanel { Spacing = 8 };
+        column.Children.Add(head);
+        column.Children.Add(list);
+        return column;
+    }
+
+    // Shows the current choice: chosen mode, the selected name in each column, the active column and its check.
+    private void Show()
+    {
+        ThemeManager tm = ThemeManager.Instance;
+        _lightMode.Classes.Set("chosen", tm.Mode == ThemeMode.Light);
+        _darkMode.Classes.Set("chosen", tm.Mode == ThemeMode.Dark);
+        _followMode.Classes.Set("chosen", tm.Mode == ThemeMode.FollowWindows);
+        bool dark = tm.IsDarkInUse;
+        _lightBadge.IsVisible = !dark;
+        _darkBadge.IsVisible = dark;
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            ThemeRow row = _rows[i];
+            bool selected = row.Id == tm.LightThemeId || row.Id == tm.DarkThemeId;
+            row.Button.Classes.Set("chosen", selected);
+            row.Check.IsVisible = row.Id == tm.ActiveThemeId;
+        }
+    }
+
+    private void OnThemeApplied(string themeId)
+    {
+        Show();
+    }
+
+    private void OnChoiceKeyDown(object? sender, KeyEventArgs e)
+    {
+        // Up and Down move the focus to the next name in the same column, stopping at the ends.
+        if ((e.Key == Key.Up || e.Key == Key.Down) && e.Source is Control source)
+        {
+            Button? row = source as Button ?? source.FindAncestorOfType<Button>();
+            if (row == null || !row.Classes.Contains("theme-row") || row.Parent is not Panel list)
+                return;
+            int index = list.Children.IndexOf(row) + (e.Key == Key.Down ? 1 : -1);
+            if (index >= 0 && index < list.Children.Count)
+                list.Children[index].Focus(NavigationMethod.Directional);
+            e.Handled = true;
+        }
+    }
+
+    // One theme name in a column: a full-width button with the name and a check mark at the right.
+    private sealed class ThemeRow
+    {
+        public ThemeRow(string id, string name)
+        {
+            Id = id;
+            Check = LineIcons.Make(LineIcons.Check);
+            Check.Classes.Add("accent-icon");
+            TextBlock text = new TextBlock { Text = name, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+            Grid content = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            Grid.SetColumn(Check, 1);
+            content.Children.Add(text);
+            content.Children.Add(Check);
+            Button = new Button
+            {
+                Content = content,
+                Name = "Theme_" + id,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                MinWidth = 0,
+            };
+            Button.Classes.Add("theme-row");
+            AutomationProperties.SetName(Button, name);
+            Button.Click += (_, _) => ThemeManager.Instance.SetTheme(id);
+        }
+
+        public string Id { get; }
+
+        public Button Button { get; }
+
+        public global::Avalonia.Controls.Shapes.Path Check { get; }
+    }
+}
