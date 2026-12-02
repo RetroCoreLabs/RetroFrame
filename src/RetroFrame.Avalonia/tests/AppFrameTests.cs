@@ -329,6 +329,32 @@ public class AppFrameTests
         }
     }
 
+    /// <summary>
+    /// The arrows at the panel's top make it a strip and open it again; each is there only in its own state.
+    /// </summary>
+    [AvaloniaTest]
+    public void PanelArrows_ShrinkAndWiden()
+    {
+        (Window window, AppFrame frame) = Open();
+        try
+        {
+            Button shrink = Find<Button>(window, "SidePanelShrink");
+            Button widen = Find<Button>(window, "SidePanelWiden");
+            Assert.That(shrink.IsEffectivelyVisible, Is.True);
+            Assert.That(widen.IsEffectivelyVisible, Is.False);
+            Click(shrink);
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Narrow));
+            Assert.That(shrink.IsEffectivelyVisible, Is.False);
+            Assert.That(widen.IsEffectivelyVisible, Is.True);
+            Click(widen);
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Open));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static (Window Window, AppFrame Frame) Open()
     {
         StackPanel nav = new StackPanel();

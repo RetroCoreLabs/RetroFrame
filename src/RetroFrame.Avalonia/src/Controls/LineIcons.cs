@@ -228,6 +228,18 @@ public static class LineIcons
         "M4,6 L8,10 L12,6";
 
     /// <summary>
+    /// Two arrows to the left: make the side panel a strip.
+    /// </summary>
+    public const string ChevronsLeft =
+        "M7.5,4 L3.5,8 L7.5,12 M12.5,4 L8.5,8 L12.5,12";
+
+    /// <summary>
+    /// Two arrows to the right: open the side panel.
+    /// </summary>
+    public const string ChevronsRight =
+        "M3.5,4 L7.5,8 L3.5,12 M8.5,4 L12.5,8 L8.5,12";
+
+    /// <summary>
     /// The on/off sign: turn on.
     /// </summary>
     public const string Power =

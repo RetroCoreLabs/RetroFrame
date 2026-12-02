@@ -27,7 +27,7 @@ namespace RetroFrame.Avalonia.Controls;
 ///  - Title row: the side-panel button, the app icon and name, then the app's own controls on the right
 ///    (<see cref="TitleRight"/>).
 ///  - Side panel (<see cref="SidePanel"/>): open 240, narrow strip 48 or hidden; the side-panel button and Ctrl+B
-///    cycle the three. The open panel's edge can be dragged (<see cref="SidePanelWidth"/>); a frame made narrower than
+///    cycle the three, the arrows at the panel's top make it a strip and open it again. The open panel's edge can be dragged (<see cref="SidePanelWidth"/>); a frame made narrower than
 ///    600 moves an open panel to the strip by itself. <see cref="SideNavItem"/> entries switch between full name and badge by themselves.
 ///  - Error strip: red, at the top of the work area, shown while <see cref="ErrorMessage"/> has text; its Dismiss
 ///    button raises <see cref="ErrorDismissed"/> (section 7: errors never go in the bottom row).
@@ -179,6 +179,8 @@ public sealed class AppFrame : UserControl
     private readonly Border _side;
     private readonly Border _edge;
     private readonly ScrollViewer _sideScroll;
+    private readonly Button _shrink;
+    private readonly Button _widen;
     private readonly Button _summary;
     private readonly Border _errorStrip;
     private readonly SelectableTextBlock _errorText;
@@ -244,7 +246,19 @@ public sealed class AppFrame : UserControl
         ContentControl sideContent = new ContentControl();
         sideContent[!ContentProperty] = this[!SidePanelProperty];
         _sideScroll = new ScrollViewer { Content = sideContent, HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        _side = new Border { Child = _sideScroll, Name = "SidePanelHost", Width = OpenWidth };
+
+        // "<<" in the panel's header and ">>" at the top of the strip (section 3).
+        _shrink = PanelArrow(LineIcons.ChevronsLeft, "SidePanelShrink", "Make the side panel narrow", HorizontalAlignment.Right);
+        _shrink.Click += (_, _) => SidePanelState = SidePanelState.Narrow;
+        _widen = PanelArrow(LineIcons.ChevronsRight, "SidePanelWiden", "Open the side panel", HorizontalAlignment.Center);
+        _widen.Click += (_, _) => SidePanelState = SidePanelState.Open;
+        DockPanel sideParts = new DockPanel();
+        DockPanel.SetDock(_shrink, Dock.Top);
+        DockPanel.SetDock(_widen, Dock.Top);
+        sideParts.Children.Add(_shrink);
+        sideParts.Children.Add(_widen);
+        sideParts.Children.Add(_sideScroll);
+        _side = new Border { Child = sideParts, Name = "SidePanelHost", Width = OpenWidth };
         _side.Classes.Add("side-panel");
 
         // ---- Error strip and work area ----
@@ -651,12 +665,23 @@ public sealed class AppFrame : UserControl
         }
     }
 
+    private static Button PanelArrow(string icon, string name, string tip, HorizontalAlignment side)
+    {
+        Button button = new Button { Content = LineIcons.Make(icon), Name = name, HorizontalAlignment = side, Margin = new Thickness(0, 0, 0, 4) };
+        button.Classes.Add("icon");
+        ToolTip.SetTip(button, tip);
+        AutomationProperties.SetName(button, tip);
+        return button;
+    }
+
     private void ShowSidePanel()
     {
         SidePanelState state = SidePanelState;
         _side.IsVisible = state != SidePanelState.Hidden;
         _side.Width = state == SidePanelState.Narrow ? NarrowWidth : SidePanelWidth;
         _side.Classes.Set("narrow", state == SidePanelState.Narrow);
+        _shrink.IsVisible = state == SidePanelState.Open;
+        _widen.IsVisible = state == SidePanelState.Narrow;
 
         // A side menu scrolls its own rows, so its filter box and description stay in place.
         SideMenu? menu = SidePanel as SideMenu;
