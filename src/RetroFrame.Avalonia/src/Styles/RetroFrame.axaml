@@ -215,7 +215,90 @@
     <Setter Property="Foreground" Value="{DynamicResource UiFaultBrush}"/>
   </Style>
 
-  <!-- A status dot: an 8 px coloured circle put BESIDE a state written in normal text, for a status line inside
+  <!-- ===================== Line icons and the theme picker (sections 9 and 11) ===================== -->
+
+  <!-- Every line icon takes the text colour; styles below turn it accent where something is chosen. -->
+  <Style Selector="Path.line-icon">
+    <Setter Property="Stroke" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="Path.line-icon.accent-icon">
+    <Setter Property="Stroke" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+  <!-- A floating panel (pop-up, flyout): panel colour, 1 px border, corner 10, a shadow. Not the raised colour:
+       in Nord the selected fill is the same colour as raised, and the picker's selected names vanished. -->
+  <Style Selector="Border.popup-panel">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="16"/>
+    <Setter Property="Margin" Value="8"/>
+    <Setter Property="BoxShadow" Value="0 4 16 0 #50000000"/>
+  </Style>
+  <Style Selector="Border.divider">
+    <Setter Property="Background" Value="{DynamicResource UiLineBrush}"/>
+  </Style>
+  <Style Selector="Border.accent-badge">
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.on-accent">
+    <Setter Property="Foreground" Value="{DynamicResource UiOnAccentBrush}"/>
+  </Style>
+
+  <!-- Mode buttons (Light, Dark, Follow Windows): the chosen one has an accent border and an accent icon. -->
+  <Style Selector="Button.mode-choice">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+  <Style Selector="Button.mode-choice.chosen">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.mode-choice.chosen /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.mode-choice.chosen Path.line-icon">
+    <Setter Property="Stroke" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+
+  <!-- A theme name in a picker column: plain until hovered; the selected one has the selected fill. -->
+  <Style Selector="Button.theme-row">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="8,4"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="Button.theme-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="Button.theme-row.chosen /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+
+  <!-- Icon toggle buttons (bottom-row tools): the pressed fill while their tool is open. -->
+  <Style Selector="ToggleButton.icon">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="24"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+  </Style>
+  <Style Selector="ToggleButton.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+
+  <!-- A status dot:an 8 px coloured circle put BESIDE a state written in normal text, for a status line inside
        a window or dialog (for example "No server found" on a sign-in window). The colour carries the state and
        the words stay readable in every theme: coloured TEXT on a window background is what made the old
        RetroAdmin sign-in window's green "Server found" unreadable in Light. Same classes as status-light. -->

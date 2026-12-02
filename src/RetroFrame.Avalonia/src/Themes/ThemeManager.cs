@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 
 namespace RetroFrame.Avalonia.Themes;
@@ -21,8 +22,9 @@ namespace RetroFrame.Avalonia.Themes;
 /// <para><b>How it works</b></para>
 /// Each theme's brushes are put in the application's theme dictionaries under the theme's variant. Picking a theme
 /// sets the application's requested variant, so every <c>DynamicResource</c> picks up the new brushes at once.
-/// "Follow Windows" asks for Avalonia's default variant, which follows the operating system's light or dark
-/// setting and uses the themes registered under the plain Light and Dark variants.
+/// The user chooses a mode (light, dark or Follow Windows) and one theme for each of the two columns, light and
+/// dark (the theme picker in section 9). Follow Windows uses the light column while Windows is light and the dark
+/// column while it is dark, and switches when Windows does.
 /// <para><b>Rules from the UI style guide (section 4 and 9)</b></para>
 /// The theme applies at once and saves itself, from anywhere: it is not part of a settings tab's Save/Cancel.
 /// "Follow Windows" is the first-run choice. Every theme publishes every key in <see cref="ThemeKeys"/>.
@@ -37,6 +39,16 @@ public sealed class ThemeManager
     /// </summary>
     public const string FollowWindowsId = "FollowWindows";
 
+    /// <summary>
+    /// The light theme chosen when nothing is saved yet.
+    /// </summary>
+    public const string DefaultLightThemeId = "Light";
+
+    /// <summary>
+    /// The dark theme chosen when nothing is saved yet: the guide's reference dark palette.
+    /// </summary>
+    public const string DefaultDarkThemeId = "RetroDark";
+
     private readonly List<ThemeDefinition> _themes = new List<ThemeDefinition>();
     private Application? _app;
     private ThemeSaver? _save;
@@ -49,21 +61,22 @@ public sealed class ThemeManager
     /// <summary>
     /// Called to save the user's theme choice; the app decides where it is kept.
     /// </summary>
-    /// <param name="themeId">
-    /// The id of the chosen theme, or <see cref="FollowWindowsId"/>.
+    /// <param name="choice">
+    /// The whole choice in one line, as <see cref="SavedChoice"/> writes it: mode, light theme and dark theme,
+    /// for example <c>FollowWindows;Light;RetroDark</c>. Give it back unchanged to <see cref="Initialize"/>.
     /// </param>
-    public delegate void ThemeSaver(string themeId);
+    public delegate void ThemeSaver(string choice);
 
     /// <summary>
-    /// Called after a theme has been applied.
+    /// Called after the theme in use, the mode or a column's choice has changed.
     /// </summary>
     /// <param name="themeId">
-    /// The id of the applied theme, or <see cref="FollowWindowsId"/>.
+    /// The id of the theme now in use (never <see cref="FollowWindowsId"/>).
     /// </param>
     public delegate void ThemeApplied(string themeId);
 
     /// <summary>
-    /// Raised after a theme has been applied, so a theme picker can show the choice.
+    /// Raised after any change to the choice, so a theme picker can show it.
     /// </summary>
     public event ThemeApplied? Applied;
 
@@ -78,14 +91,46 @@ public sealed class ThemeManager
     public IReadOnlyList<ThemeDefinition> Themes => _themes;
 
     /// <summary>
-    /// Gets the id of the current choice: a theme id or <see cref="FollowWindowsId"/>.
+    /// Gets the mode: always light, always dark, or follow the operating system (the first-run choice).
     /// </summary>
-    public string CurrentId { get; private set; } = FollowWindowsId;
+    public ThemeMode Mode { get; private set; } = ThemeMode.FollowWindows;
+
+    /// <summary>
+    /// Gets the theme used whenever the light mode is in use (the selected name in the picker's light column).
+    /// </summary>
+    public string LightThemeId { get; private set; } = DefaultLightThemeId;
+
+    /// <summary>
+    /// Gets the theme used whenever the dark mode is in use (the selected name in the picker's dark column).
+    /// </summary>
+    public string DarkThemeId { get; private set; } = DefaultDarkThemeId;
+
+    /// <summary>
+    /// Gets a value indicating whether the dark column is in use right now: the mode is dark, or it follows an
+    /// operating system that is set to dark.
+    /// </summary>
+    public bool IsDarkInUse => Mode == ThemeMode.Dark || (Mode == ThemeMode.FollowWindows && SystemIsDark());
+
+    /// <summary>
+    /// Gets the id of the theme in use right now.
+    /// </summary>
+    public string ActiveThemeId => IsDarkInUse ? DarkThemeId : LightThemeId;
+
+    /// <summary>
+    /// Gets the id of the current choice as one value: <see cref="FollowWindowsId"/> while following Windows, else
+    /// the theme in use.
+    /// </summary>
+    public string CurrentId => Mode == ThemeMode.FollowWindows ? FollowWindowsId : ActiveThemeId;
 
     /// <summary>
     /// Gets a value indicating whether the app follows the operating system's light or dark setting.
     /// </summary>
-    public bool IsFollowingWindows => CurrentId == FollowWindowsId;
+    public bool IsFollowingWindows => Mode == ThemeMode.FollowWindows;
+
+    /// <summary>
+    /// Gets the whole choice as the one line that is saved: mode, light theme and dark theme.
+    /// </summary>
+    public string SavedChoice => Mode + ";" + LightThemeId + ";" + DarkThemeId;
 
     /// <summary>
     /// Puts every theme's brushes into the app and applies the saved choice.
@@ -93,13 +138,14 @@ public sealed class ThemeManager
     /// <param name="app">
     /// The running application. Call once, before the first window is shown.
     /// </param>
-    /// <param name="savedId">
-    /// The theme id saved last time, or null for the first run (which follows Windows).
+    /// <param name="saved">
+    /// The line saved last time (see <see cref="SavedChoice"/>), or null for the first run, which follows Windows.
+    /// A single theme id saved by an older version is also understood: that theme, in its own mode.
     /// </param>
     /// <param name="save">
     /// Called to save a new choice; null saves nothing.
     /// </param>
-    public void Initialize(Application app, string? savedId, ThemeSaver? save)
+    public void Initialize(Application app, string? saved, ThemeSaver? save)
     {
         _app = app ?? throw new ArgumentNullException(nameof(app));
         _save = save;
@@ -109,14 +155,76 @@ public sealed class ThemeManager
             app.Resources.ThemeDictionaries[def.Variant] = BuildBrushDictionary(def.Palette);
         }
 
-        string id = FollowWindowsId;
-        if (savedId != null && (savedId == FollowWindowsId || Find(savedId) != null))
-            id = savedId;
-        Apply(id, persist: false);
+        Mode = ThemeMode.FollowWindows;
+        LightThemeId = DefaultLightThemeId;
+        DarkThemeId = DefaultDarkThemeId;
+        Load(saved);
+
+        // Follow Windows: when the operating system switches between light and dark, switch columns with it.
+        if (app.PlatformSettings != null)
+            app.PlatformSettings.ColorValuesChanged += OnSystemColoursChanged;
+
+        Refresh(persist: false);
     }
 
     /// <summary>
-    /// Applies a theme at once, re-colouring every open window.
+    /// Sets the mode at once: always light, always dark, or follow Windows.
+    /// </summary>
+    /// <param name="mode">
+    /// The new mode.
+    /// </param>
+    /// <param name="persist">
+    /// True to save the choice; tests pass false so they never change a saved choice.
+    /// </param>
+    public void SetMode(ThemeMode mode, bool persist = true)
+    {
+        Mode = mode;
+        Refresh(persist);
+    }
+
+    /// <summary>
+    /// Chooses a theme for its own column (light or dark) at once.
+    /// </summary>
+    /// <remarks>
+    /// The theme becomes its column's choice. In Light or Dark mode, picking a theme in the other column also
+    /// switches the mode to that column, so a click always shows the theme picked. In Follow Windows mode the
+    /// mode stays: Windows decides which column is in use.
+    /// </remarks>
+    /// <param name="themeId">
+    /// A theme id from <see cref="Themes"/>. An unknown id changes nothing.
+    /// </param>
+    /// <param name="persist">
+    /// True to save the choice; tests pass false so they never change a saved choice.
+    /// </param>
+    /// <returns>
+    /// True when the theme was found.
+    /// </returns>
+    public bool SetTheme(string themeId, bool persist = true)
+    {
+        ThemeDefinition? theme = Find(themeId);
+        if (theme == null)
+            return false;
+
+        if (theme.IsLight)
+        {
+            LightThemeId = theme.Id;
+            if (Mode == ThemeMode.Dark)
+                Mode = ThemeMode.Light;
+        }
+        else
+        {
+            DarkThemeId = theme.Id;
+            if (Mode == ThemeMode.Light)
+                Mode = ThemeMode.Dark;
+        }
+
+        Refresh(persist);
+        return true;
+    }
+
+    /// <summary>
+    /// Applies one choice at once: <see cref="FollowWindowsId"/> sets the Follow Windows mode; a theme id makes
+    /// that theme its column's choice and sets the mode to that column.
     /// </summary>
     /// <param name="themeId">
     /// A theme id from <see cref="Themes"/>, or <see cref="FollowWindowsId"/>. An unknown id changes nothing.
@@ -125,33 +233,87 @@ public sealed class ThemeManager
     /// True to save the choice for the next start; tests pass false so they never change a saved choice.
     /// </param>
     /// <returns>
-    /// True when the theme was applied; false for an unknown id or before <see cref="Initialize"/>.
+    /// True when the choice was applied; false for an unknown id or before <see cref="Initialize"/>.
     /// </returns>
     public bool Apply(string themeId, bool persist = true)
     {
         if (_app == null)
             return false;
 
-        ThemeVariant variant;
         if (themeId == FollowWindowsId)
         {
-            variant = ThemeVariant.Default;
-        }
-        else
-        {
-            ThemeDefinition? theme = Find(themeId);
-            if (theme == null)
-                return false;
-            variant = theme.Variant;
-            themeId = theme.Id;
+            SetMode(ThemeMode.FollowWindows, persist);
+            return true;
         }
 
-        CurrentId = themeId;
-        _app.RequestedThemeVariant = variant;
-        if (persist)
-            _save?.Invoke(themeId);
-        Applied?.Invoke(themeId);
+        ThemeDefinition? theme = Find(themeId);
+        if (theme == null)
+            return false;
+        if (theme.IsLight)
+            LightThemeId = theme.Id;
+        else
+            DarkThemeId = theme.Id;
+        Mode = theme.IsLight ? ThemeMode.Light : ThemeMode.Dark;
+        Refresh(persist);
         return true;
+    }
+
+    // Reads a saved line: "mode;light;dark", or a single theme id from before the two columns existed.
+    private void Load(string? saved)
+    {
+        if (string.IsNullOrWhiteSpace(saved) || saved == FollowWindowsId)
+            return;
+
+        string[] parts = saved.Split(';');
+        if (parts.Length == 3)
+        {
+            if (Enum.TryParse(parts[0], out ThemeMode mode))
+                Mode = mode;
+            ThemeDefinition? light = Find(parts[1]);
+            if (light != null && light.IsLight)
+                LightThemeId = light.Id;
+            ThemeDefinition? dark = Find(parts[2]);
+            if (dark != null && !dark.IsLight)
+                DarkThemeId = dark.Id;
+            return;
+        }
+
+        ThemeDefinition? old = Find(saved);
+        if (old == null)
+            return;
+        if (old.IsLight)
+            LightThemeId = old.Id;
+        else
+            DarkThemeId = old.Id;
+        Mode = old.IsLight ? ThemeMode.Light : ThemeMode.Dark;
+    }
+
+    // Puts the theme in use on screen, saves the choice when asked, and tells the pickers.
+    private void Refresh(bool persist)
+    {
+        if (_app == null)
+            return;
+
+        ThemeDefinition? theme = Find(ActiveThemeId);
+        if (theme == null)
+            return;
+        _app.RequestedThemeVariant = theme.Variant;
+        if (persist)
+            _save?.Invoke(SavedChoice);
+        Applied?.Invoke(theme.Id);
+    }
+
+    private bool SystemIsDark()
+    {
+        // No platform settings (for example in headless tests): treated as light, the first-run look of Windows.
+        PlatformColorValues? values = _app?.PlatformSettings?.GetColorValues();
+        return values != null && values.ThemeVariant == PlatformThemeVariant.Dark;
+    }
+
+    private void OnSystemColoursChanged(object? sender, PlatformColorValues e)
+    {
+        if (Mode == ThemeMode.FollowWindows)
+            Refresh(persist: false);
     }
 
     /// <summary>

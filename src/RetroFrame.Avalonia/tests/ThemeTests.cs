@@ -101,8 +101,13 @@ public class ThemeTests
     }
 
     /// <summary>
-    /// "Follow Windows" leaves the light or dark choice to the operating system; an unknown id changes nothing.
+    /// "Follow Windows" uses the theme chosen in the column that matches the operating system (headless has no dark
+    /// setting, so the light column); an unknown id changes nothing.
     /// </summary>
+    /// <remarks>
+    /// Before the two-column picker (2026-12-02) Follow Windows handed Avalonia its default variant; now it always
+    /// puts a real theme on screen, so the column's choice (for example Solarized Dark) is what Windows dark shows.
+    /// </remarks>
     [AvaloniaTest]
     public void FollowWindows_AndUnknownIds()
     {
@@ -111,7 +116,7 @@ public class ThemeTests
         try
         {
             Assert.That(themes.Apply(ThemeManager.FollowWindowsId, persist: false), Is.True);
-            Assert.That(Application.Current!.RequestedThemeVariant, Is.EqualTo(ThemeVariant.Default));
+            Assert.That(Application.Current!.RequestedThemeVariant, Is.EqualTo(themes.Find(themes.LightThemeId)!.Variant));
             Assert.That(themes.IsFollowingWindows, Is.True);
 
             Assert.That(themes.Apply("NoSuchTheme", persist: false), Is.False);
