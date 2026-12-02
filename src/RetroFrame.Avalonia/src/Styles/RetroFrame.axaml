@@ -488,4 +488,45 @@
     <Setter Property="Fill" Value="{DynamicResource UiSelectedBrush}"/>
     <Setter Property="Opacity" Value="1"/>
   </Style>
+  <!-- Page tabs above the work area (PageTabs). A line under the row; the chosen tab has the panel fill and an
+       accent line at its foot, the others are plain text until hovered. -->
+  <Style Selector="Border.tab-row">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="Padding" Value="8,0"/>
+    <Setter Property="Height" Value="36"/>
+  </Style>
+  <Style Selector="StackPanel.page-tab">
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+    <Setter Property="Height" Value="35"/>
+    <Setter Property="Margin" Value="0,0,2,0"/>
+  </Style>
+  <Style Selector="StackPanel.page-tab.chosen">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+  </Style>
+  <Style Selector="Button.tab-title, Button.tab-close">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0,0,0,2"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="CornerRadius" Value="0"/>
+    <Setter Property="VerticalAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style Selector="Button.tab-title">
+    <Setter Property="Padding" Value="12,0,8,0"/>
+  </Style>
+  <Style Selector="Button.tab-close">
+    <Setter Property="Padding" Value="4,0,8,0"/>
+    <Setter Property="MinWidth" Value="0"/>
+  </Style>
+  <Style Selector="StackPanel.page-tab.chosen > Button">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="Button.tab-title:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.tab-close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
 </Styles>

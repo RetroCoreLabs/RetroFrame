@@ -57,6 +57,11 @@ public static class LineIcons
     public const string SidePanel = "M2,3 L14,3 L14,13 L2,13 Z M6,3 L6,13";
 
     /// <summary>
+    /// A cross: close a tab.
+    /// </summary>
+    public const string Close = "M4.5,4.5 L11.5,11.5 M11.5,4.5 L4.5,11.5";
+
+    /// <summary>
     /// A gear with eight teeth and a hole: settings. (The first version was a circle with rays and looked like the
     /// sun of the Light mode.)
     /// </summary>
