@@ -52,6 +52,11 @@ public static class LineIcons
     public const string Check = "M3,8.5 L6.5,12 L13,4.5";
 
     /// <summary>
+    /// A window with a panel on its left: show, narrow or hide the side panel.
+    /// </summary>
+    public const string SidePanel = "M2,3 L14,3 L14,13 L2,13 Z M6,3 L6,13";
+
+    /// <summary>
     /// A gear: settings.
     /// </summary>
     public const string Gear =

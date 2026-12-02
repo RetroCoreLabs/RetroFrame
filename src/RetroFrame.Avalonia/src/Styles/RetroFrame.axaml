@@ -167,7 +167,8 @@
     <Setter Property="BorderThickness" Value="0,0,0,1"/>
     <Setter Property="Padding" Value="12,8"/>
   </Style>
-  <Style Selector="Border.error-strip :is(TextBlock)">
+  <!-- Only the message is red: a plain :is(TextBlock) here also turned the Dismiss button's text red. -->
+  <Style Selector="Border.error-strip :is(TextBlock).fault-text">
     <Setter Property="Foreground" Value="{DynamicResource UiFaultTextBrush}"/>
   </Style>
 
@@ -203,6 +204,58 @@
     <Setter Property="FontSize" Value="11"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+
+  <!-- The side panel (AppFrame): its own colour, a line on the right, 8 padding. -->
+  <Style Selector="Border.side-panel">
+    <Setter Property="Background" Value="{DynamicResource UiSidePanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiSidePanelLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,1,0"/>
+    <Setter Property="Padding" Value="8"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow">
+    <Setter Property="Padding" Value="4,8"/>
+  </Style>
+
+  <!-- Side panel entries (SideNavItem): plain until hovered; the selected one has the selected fill and an accent
+       name. Open shows the full name, the narrow strip only the badge. -->
+  <Style Selector="Button.nav-item">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="8,6"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Margin" Value="0,1"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="Button.nav-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
+  </Style>
+  <Style Selector="Button.nav-item.chosen /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiSelectedBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.nav-item TextBlock.nav-badge">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-item TextBlock.nav-badge">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-item TextBlock.nav-full">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-item">
+    <Setter Property="Padding" Value="0,6"/>
+  </Style>
+  <!-- A small group heading in the side panel ("SERVERS"); hidden in the narrow strip. -->
+  <Style Selector="TextBlock.nav-group">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Margin" Value="8,12,0,4"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow TextBlock.nav-group">
+    <Setter Property="IsVisible" Value="False"/>
   </Style>
 
   <!-- Status lights: short upper-case labels in the monospace font. Off is dim; on, warning and fault are
