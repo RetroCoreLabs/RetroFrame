@@ -42,7 +42,10 @@ public class PageTabsTests
             Assert.That(tabs.SelectedKey, Is.EqualTo("TNFS"), "Opening an open page shows its tab");
 
             Assert.That(tabs.Close("Overview"), Is.False, "The pinned tab stays");
+            string? closed = null;
+            tabs.Closed += k => closed = k;
             Assert.That(tabs.Close("TNFS"), Is.True);
+            Assert.That(closed, Is.EqualTo("TNFS"), "The app hears which tab closed");
             Assert.That(tabs.SelectedKey, Is.EqualTo("Overview"), "Closing the tab showing shows its left neighbour");
 
             tabs.Show("Users");

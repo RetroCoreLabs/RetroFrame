@@ -56,6 +56,19 @@ public class PageTabs : UserControl
     public event SelectionChanged? Selected;
 
     /// <summary>
+    /// A tab was closed.
+    /// </summary>
+    /// <param name="key">
+    /// Key of the page closed.
+    /// </param>
+    public delegate void TabClosed(string key);
+
+    /// <summary>
+    /// Raised after a tab is closed, before the next tab is shown, so the app can let go of the page.
+    /// </summary>
+    public event TabClosed? Closed;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="PageTabs"/> class.
     /// </summary>
     public PageTabs()
@@ -131,6 +144,7 @@ public class PageTabs : UserControl
 
         _row.Children.Remove(_tabs[at].Tab);
         _tabs.RemoveAt(at);
+        Closed?.Invoke(key);
         if (SelectedKey == key)
         {
             if (_tabs.Count == 0)
