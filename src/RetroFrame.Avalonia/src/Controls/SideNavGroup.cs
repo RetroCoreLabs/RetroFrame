@@ -33,6 +33,12 @@ public sealed class SideNavGroup : Panel
     public static readonly StyledProperty<string> PictureProperty =
         AvaloniaProperty.Register<SideNavGroup, string>(nameof(Picture), string.Empty);
 
+    /// <summary>
+    /// Defines the <see cref="IsSubgroup"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsSubgroupProperty =
+        AvaloniaProperty.Register<SideNavGroup, bool>(nameof(IsSubgroup));
+
     private readonly TextBlock _caption;
     private readonly Border _line;
 
@@ -50,7 +56,7 @@ public sealed class SideNavGroup : Panel
     }
 
     /// <summary>
-    /// Gets or sets the caption; it is shown in capitals.
+    /// Gets or sets the caption; a section's is shown in capitals, a subgroup's as it is.
     /// </summary>
     public string Text
     {
@@ -65,6 +71,16 @@ public sealed class SideNavGroup : Panel
     {
         get => GetValue(PictureProperty);
         set => SetValue(PictureProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether this is a group inside a section (the machines of one brand), not a
+    /// section of its own.
+    /// </summary>
+    public bool IsSubgroup
+    {
+        get => GetValue(IsSubgroupProperty);
+        set => SetValue(IsSubgroupProperty, value);
     }
 
     /// <inheritdoc/>
@@ -97,6 +113,12 @@ public sealed class SideNavGroup : Panel
             else if (!Children.Contains(_caption))
                 Children.Insert(0, _caption);
         }
+        else if (change.Property == IsSubgroupProperty)
+        {
+            _caption.Classes.Set("sub", IsSubgroup);
+            _line.Classes.Set("sub", IsSubgroup);
+            ShowCaption();
+        }
         else if (change.Property == PictureProperty)
         {
             ShowCaption();
@@ -110,7 +132,7 @@ public sealed class SideNavGroup : Panel
 
     private void ShowCaption()
     {
-        string name = Text.ToUpperInvariant();
+        string name = IsSubgroup ? Text : Text.ToUpperInvariant();
         bool picture = Picture.Length != 0 && ThemeManager.Instance.ColouredIcons;
         _caption.Text = picture ? Picture + "  " + name : name;
 

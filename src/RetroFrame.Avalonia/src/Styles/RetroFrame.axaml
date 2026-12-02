@@ -354,11 +354,31 @@
   <Style Selector="Border.nav-line.always, Border.side-panel.narrow Border.nav-line">
     <Setter Property="IsVisible" Value="True"/>
   </Style>
+  <!-- A subgroup has no line: right under its section's line it would be a second one. -->
+  <Style Selector="Border.side-panel.narrow Border.nav-line.sub">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
   <!-- A small group heading in the side panel ("SERVERS"); hidden in the narrow strip. -->
   <Style Selector="TextBlock.nav-group">
     <Setter Property="FontSize" Value="11"/>
     <Setter Property="Margin" Value="8,12,0,4"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
+  <!-- A group inside a section (the machines of one brand). -->
+  <Style Selector="TextBlock.nav-group.sub">
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Margin" Value="8,6,0,2"/>
+  </Style>
+  <!-- The space before an indented entry (SideNavItem.Indent); none in the strip. -->
+  <Style Selector="Border.side-panel.narrow Border.nav-indent">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <!-- What the side menu shows about the chosen row, at the bottom (SideMenu.Description). -->
+  <Style Selector="Border.nav-description">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiSidePanelLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+    <Setter Property="Padding" Value="8,8,0,0"/>
+    <Setter Property="Margin" Value="0,8,0,0"/>
   </Style>
   <Style Selector="Border.side-panel.narrow TextBlock.nav-group">
     <Setter Property="IsVisible" Value="False"/>

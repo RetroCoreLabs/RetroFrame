@@ -178,6 +178,7 @@ public sealed class AppFrame : UserControl
 
     private readonly Border _side;
     private readonly Border _edge;
+    private readonly ScrollViewer _sideScroll;
     private readonly Button _summary;
     private readonly Border _errorStrip;
     private readonly SelectableTextBlock _errorText;
@@ -242,8 +243,8 @@ public sealed class AppFrame : UserControl
         // ---- Side panel ----
         ContentControl sideContent = new ContentControl();
         sideContent[!ContentProperty] = this[!SidePanelProperty];
-        ScrollViewer sideScroll = new ScrollViewer { Content = sideContent, HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        _side = new Border { Child = sideScroll, Name = "SidePanelHost", Width = OpenWidth };
+        _sideScroll = new ScrollViewer { Content = sideContent, HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        _side = new Border { Child = _sideScroll, Name = "SidePanelHost", Width = OpenWidth };
         _side.Classes.Add("side-panel");
 
         // ---- Error strip and work area ----
@@ -591,8 +592,9 @@ public sealed class AppFrame : UserControl
         }
         else if (change.Property == SelectedNavKeyProperty || change.Property == SidePanelProperty)
         {
-            if (SidePanel is Control panel)
-                MarkSelected(panel);
+            ShowSelected();
+            if (change.Property == SidePanelProperty)
+                ShowSidePanel();
         }
         else if (change.Property == AppIconProperty || change.Property == TitleSubjectProperty)
         {
@@ -606,6 +608,15 @@ public sealed class AppFrame : UserControl
         }
     }
 
+    /// <summary>
+    /// Marks the entry of the page showing again, after the side panel's rows were changed.
+    /// </summary>
+    internal void ShowSelected()
+    {
+        if (SidePanel is Control panel)
+            MarkSelected(panel);
+    }
+
     // Marks the entry whose key is the page showing, walking the side panel's own controls (entries may sit in
     // nested panels, for example under group headings). Entries without a key are left as the app set them.
     private void MarkSelected(Control control)
@@ -614,6 +625,14 @@ public sealed class AppFrame : UserControl
         {
             if (item.Key.Length != 0)
                 item.IsSelected = item.Key == SelectedNavKey;
+            return;
+        }
+
+        // Its rows themselves: just after a change the control that shows them still has the old ones.
+        if (control is SideMenu menu)
+        {
+            if (menu.Rows != null)
+                MarkSelected(menu.Rows);
             return;
         }
 
@@ -638,6 +657,11 @@ public sealed class AppFrame : UserControl
         _side.IsVisible = state != SidePanelState.Hidden;
         _side.Width = state == SidePanelState.Narrow ? NarrowWidth : SidePanelWidth;
         _side.Classes.Set("narrow", state == SidePanelState.Narrow);
+
+        // A side menu scrolls its own rows, so its filter box and description stay in place.
+        SideMenu? menu = SidePanel as SideMenu;
+        _sideScroll.VerticalScrollBarVisibility = menu != null ? global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled : global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
+        menu?.SetNarrow(state == SidePanelState.Narrow);
 
         // The edge stays while it is dragged, so a drag that snapped to the strip can be taken back.
         _edge.IsVisible = state == SidePanelState.Open || _dragging;

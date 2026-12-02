@@ -75,6 +75,18 @@ public sealed class SideNavItem : Button
     public static readonly StyledProperty<string> StatusTextProperty =
         AvaloniaProperty.Register<SideNavItem, string>(nameof(StatusText), string.Empty);
 
+    /// <summary>
+    /// Defines the <see cref="Indent"/> property.
+    /// </summary>
+    public static readonly StyledProperty<int> IndentProperty =
+        AvaloniaProperty.Register<SideNavItem, int>(nameof(Indent));
+
+    /// <summary>
+    /// The width of one step of <see cref="Indent"/>.
+    /// </summary>
+    public const double IndentStep = 16;
+
+    private readonly Border _indent;
     private readonly ItemTile _tile;
     private readonly Ellipse _dot;
     private readonly TextBlock _full;
@@ -96,10 +108,15 @@ public sealed class SideNavItem : Button
         _dot = new Ellipse { Margin = new Thickness(8, 0, 0, 0) };
         _dot.Classes.Add("status-dot");
         _dot.Classes.Add("nav-dot");
-        Grid row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        Grid row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto") };
         row.Classes.Add("nav-row");
-        Grid.SetColumn(_full, 1);
-        Grid.SetColumn(_dot, 2);
+        // Empty space before the icon; the strip's style hides it.
+        _indent = new Border();
+        _indent.Classes.Add("nav-indent");
+        Grid.SetColumn(_tile, 1);
+        Grid.SetColumn(_full, 2);
+        Grid.SetColumn(_dot, 3);
+        row.Children.Add(_indent);
         row.Children.Add(_tile);
         row.Children.Add(_full);
         row.Children.Add(_dot);
@@ -148,6 +165,15 @@ public sealed class SideNavItem : Button
     {
         get => GetValue(IsSelectedProperty);
         set => SetValue(IsSelectedProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets how many steps the entry is moved right under its group while the panel is open.
+    /// </summary>
+    public int Indent
+    {
+        get => GetValue(IndentProperty);
+        set => SetValue(IndentProperty, value);
     }
 
     /// <summary>
@@ -213,6 +239,10 @@ public sealed class SideNavItem : Button
             ItemTile.SetDot(_dot, Status);
             Classes.Set("has-status", Status != ItemStatus.None);
             ShowTip();
+        }
+        else if (change.Property == IndentProperty)
+        {
+            _indent.Width = Math.Max(0, Indent) * IndentStep;
         }
         else if (change.Property == IsSelectedProperty)
         {
