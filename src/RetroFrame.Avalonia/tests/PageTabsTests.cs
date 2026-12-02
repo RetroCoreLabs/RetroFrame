@@ -27,6 +27,19 @@ public class PageTabsTests
     /// Opening a page twice keeps one tab; the pinned tab cannot be closed; closing shows the tab to the left.
     /// </summary>
     [AvaloniaTest]
+    public void MayClose_KeepsTheTab_AndPageMarginIsTheApps()
+    {
+        PageTabs tabs = new PageTabs { PageMargin = new global::Avalonia.Thickness(12) };
+        tabs.Open("a", "A", new TextBlock());
+        tabs.MayClose = key => key != "a";
+        Assert.That(tabs.Close("a"), Is.False);
+        Assert.That(tabs.Count, Is.EqualTo(1));
+        tabs.MayClose = null;
+        Assert.That(tabs.Close("a"), Is.True);
+        Assert.That(tabs.PageMargin, Is.EqualTo(new global::Avalonia.Thickness(12)));
+    }
+
+    [AvaloniaTest]
     public void Tabs_OpenJumpCloseAndPinned()
     {
         PageTabs tabs = new PageTabs();

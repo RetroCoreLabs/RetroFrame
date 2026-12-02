@@ -69,6 +69,22 @@ public class PageTabs : UserControl
     public event TabClosed? Closed;
 
     /// <summary>
+    /// Asked before a tab is closed, by its close button, a middle click, Ctrl+W or <see cref="Close"/>.
+    /// </summary>
+    /// <param name="key">
+    /// Key of the page about to close.
+    /// </param>
+    /// <returns>
+    /// False to keep the tab, for example while its page asks about unsaved changes.
+    /// </returns>
+    public delegate bool TabMayClose(string key);
+
+    /// <summary>
+    /// Gets or sets what decides whether a tab may close; null lets every tab close.
+    /// </summary>
+    public TabMayClose? MayClose { get; set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="PageTabs"/> class.
     /// </summary>
     public PageTabs()
@@ -102,6 +118,15 @@ public class PageTabs : UserControl
     {
         get => GetValue(SelectedKeyProperty);
         private set => SetValue(SelectedKeyProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the margin round the page showing; 24 unless the app sets another.
+    /// </summary>
+    public Thickness PageMargin
+    {
+        get => _page.Margin;
+        set => _page.Margin = value;
     }
 
     /// <summary>
@@ -150,6 +175,8 @@ public class PageTabs : UserControl
     {
         int at = IndexOf(key);
         if (at < 0 || _tabs[at].Pinned)
+            return false;
+        if (MayClose != null && !MayClose(key))
             return false;
 
         _row.Children.Remove(_tabs[at].Tab);
