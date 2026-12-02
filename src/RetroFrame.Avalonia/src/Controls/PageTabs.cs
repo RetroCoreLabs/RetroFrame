@@ -74,7 +74,14 @@ public class PageTabs : UserControl
     public PageTabs()
     {
         _row = new StackPanel { Orientation = Orientation.Horizontal, Name = "TabRow" };
-        Border rowHost = new Border { Child = _row };
+        // Many tabs scroll sideways (wheel or the thin bar) instead of running off the edge.
+        ScrollViewer rowScroll = new ScrollViewer
+        {
+            Content = _row,
+            HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+        };
+        Border rowHost = new Border { Child = rowScroll };
         rowHost.Classes.Add("tab-row");
         // The page keeps the frame's usual 24 margin; the tab row runs edge to edge above it. An app that puts the
         // tabs in the frame sets AppFrame.WorkMargin to 0.
@@ -188,6 +195,7 @@ public class PageTabs : UserControl
         for (int i = 0; i < _tabs.Count; i++)
             _tabs[i].Tab.Classes.Set("chosen", i == at);
         _page.Content = _tabs[at].Page;
+        _tabs[at].Tab.BringIntoView();
         SelectedKey = key;
         Selected?.Invoke(key);
     }
@@ -231,7 +239,10 @@ public class PageTabs : UserControl
     {
         StackPanel tab = new StackPanel { Orientation = Orientation.Horizontal, Name = "Tab_" + key };
         tab.Classes.Add("page-tab");
-        Button pick = new Button { Content = title, Name = "TabTitle_" + key };
+        // A long title is cut with an ellipsis; the full title is the tooltip.
+        TextBlock text = new TextBlock { Text = title, MaxWidth = 200, TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis };
+        Button pick = new Button { Content = text, Name = "TabTitle_" + key };
+        ToolTip.SetTip(pick, title);
         pick.Classes.Add("tab-title");
         pick.Click += (_, _) => Show(key);
         tab.Children.Add(pick);
