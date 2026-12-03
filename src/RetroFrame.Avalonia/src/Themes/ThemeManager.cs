@@ -32,7 +32,7 @@ namespace RetroFrame.Avalonia.Themes;
 /// The eight themes below are the ones RetroAdmin, RetroCommander and RetroTerm already offered, with their ids
 /// kept so a saved choice still works. Retro Dark is new: the reference dark palette in the style guide.
 /// </remarks>
-public sealed class ThemeManager
+public sealed partial class ThemeManager
 {
     /// <summary>
     /// The id of the "Follow Windows" choice, which is not a theme of its own.

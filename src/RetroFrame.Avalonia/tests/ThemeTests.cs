@@ -46,35 +46,9 @@ public class ThemeTests
         IReadOnlyList<ThemeDefinition> themes = ThemeManager.Instance.Themes;
         for (int i = 0; i < themes.Count; i++)
         {
-            ResourceDictionary rd = ThemeManager.BuildBrushDictionary(themes[i].Palette);
-            string id = themes[i].Id;
-            string[] grounds = { ThemeKeys.Window, ThemeKeys.Panel, ThemeKeys.Raised };
-            string[] texts = { ThemeKeys.Text, ThemeKeys.TextSecondary, ThemeKeys.TextMuted };
-            for (int g = 0; g < grounds.Length; g++)
-            {
-                for (int t = 0; t < texts.Length; t++)
-                    Check(low, id, rd, texts[t], grounds[g]);
-            }
-
-            // Coloured text: the status lights on the bottom row, which is the panel colour. Accent, warning and
-            // fault are otherwise fills and borders, which need no text contrast against the window.
-            Check(low, id, rd, ThemeKeys.Accent, ThemeKeys.Panel);
-            Check(low, id, rd, ThemeKeys.Warning, ThemeKeys.Panel);
-            Check(low, id, rd, ThemeKeys.Fault, ThemeKeys.Panel);
-
-            Check(low, id, rd, ThemeKeys.Text, ThemeKeys.Selected);
-            Check(low, id, rd, ThemeKeys.Text, ThemeKeys.Hover);
-            Check(low, id, rd, ThemeKeys.OnAccent, ThemeKeys.Accent);
-            Check(low, id, rd, ThemeKeys.OnFault, ThemeKeys.Fault);
-
-            // The danger button: white text that reads, on a fill that is still the theme's red (RetroTerm saw pale
-            // pink in Dark).
-            Check(low, id, rd, ThemeKeys.OnDanger, ThemeKeys.Danger);
-            Color danger = ((ISolidColorBrush)rd[ThemeKeys.Danger]!).Color;
-            if (danger.R <= danger.G || danger.R <= danger.B)
-                low.Add(id + ": the danger fill is not red");
-            Check(low, id, rd, ThemeKeys.FaultText, ThemeKeys.FaultBackground);
-            Check(low, id, rd, ThemeKeys.Text, ThemeKeys.WarningBackground);
+            List<string> found = Contrast.Problems(themes[i].Palette);
+            for (int f = 0; f < found.Count; f++)
+                low.Add(themes[i].Id + ": " + found[f]);
         }
 
         Assert.That(low, Is.Empty, "Text below 4.5:1:" + System.Environment.NewLine + string.Join(System.Environment.NewLine, low));
@@ -151,14 +125,5 @@ public class ThemeTests
         }
 
         Assert.That(light && dark, Is.True);
-    }
-
-    private static void Check(List<string> low, string id, ResourceDictionary rd, string text, string ground)
-    {
-        Color t = ((ISolidColorBrush)rd[text]!).Color;
-        Color g = ((ISolidColorBrush)rd[ground]!).Color;
-        double ratio = Contrast.Ratio(t, g);
-        if (ratio < Contrast.MinimumForText)
-            low.Add(id + ": " + text + " on " + ground + " is " + ratio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
     }
 }

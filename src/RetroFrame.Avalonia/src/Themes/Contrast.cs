@@ -6,6 +6,8 @@
 //
 
 using System;
+using System.Collections.Generic;
+using Avalonia.Controls;
 using Avalonia.Media;
 
 namespace RetroFrame.Avalonia.Themes;
@@ -80,6 +82,65 @@ public static class Contrast
         }
 
         return Colors.Black;
+    }
+
+    /// <summary>
+    /// Lists every place where a palette's text does not read: text below <see cref="MinimumForText"/> against what it
+    /// stands on, and a danger fill that is not red. The theme test and the theme editor both use it.
+    /// </summary>
+    /// <param name="palette">
+    /// The palette to check.
+    /// </param>
+    /// <returns>
+    /// One plain line per problem, such as "Secondary text on Panel is 3.20"; empty when all is well.
+    /// </returns>
+    public static List<string> Problems(Palette palette)
+    {
+        List<string> low = new List<string>();
+        ResourceDictionary rd = ThemeManager.BuildBrushDictionary(palette);
+        string[] grounds = { ThemeKeys.Window, ThemeKeys.Panel, ThemeKeys.Raised };
+        string[] texts = { ThemeKeys.Text, ThemeKeys.TextSecondary, ThemeKeys.TextMuted };
+        for (int g = 0; g < grounds.Length; g++)
+        {
+            for (int t = 0; t < texts.Length; t++)
+                Check(low, rd, texts[t], grounds[g]);
+        }
+
+        // Coloured text: the status lights on the bottom row, which is the panel colour. Accent, warning and fault are
+        // otherwise fills and borders, which need no text contrast against the window.
+        Check(low, rd, ThemeKeys.Accent, ThemeKeys.Panel);
+        Check(low, rd, ThemeKeys.Warning, ThemeKeys.Panel);
+        Check(low, rd, ThemeKeys.Fault, ThemeKeys.Panel);
+        Check(low, rd, ThemeKeys.Text, ThemeKeys.Selected);
+        Check(low, rd, ThemeKeys.Text, ThemeKeys.Hover);
+        Check(low, rd, ThemeKeys.OnAccent, ThemeKeys.Accent);
+        Check(low, rd, ThemeKeys.OnFault, ThemeKeys.Fault);
+
+        // The danger button: white text that reads, on a fill that is still the theme's red (RetroTerm saw pale pink in
+        // Dark).
+        Check(low, rd, ThemeKeys.OnDanger, ThemeKeys.Danger);
+        Color danger = ((ISolidColorBrush)rd[ThemeKeys.Danger]!).Color;
+        if (danger.R <= danger.G || danger.R <= danger.B)
+            low.Add("The danger fill is not red");
+        Check(low, rd, ThemeKeys.FaultText, ThemeKeys.FaultBackground);
+        Check(low, rd, ThemeKeys.Text, ThemeKeys.WarningBackground);
+        return low;
+    }
+
+    private static void Check(List<string> low, ResourceDictionary rd, string text, string ground)
+    {
+        Color t = ((ISolidColorBrush)rd[text]!).Color;
+        Color g = ((ISolidColorBrush)rd[ground]!).Color;
+        double ratio = Ratio(t, g);
+        if (ratio < MinimumForText)
+            low.Add(Plain(text) + " on " + Plain(ground) + " is " + ratio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    // "UiTextSecondaryBrush" reads as "TextSecondary".
+    private static string Plain(string key)
+    {
+        string s = key.StartsWith("Ui", StringComparison.Ordinal) ? key.Substring(2) : key;
+        return s.EndsWith("Brush", StringComparison.Ordinal) ? s.Substring(0, s.Length - 5) : s;
     }
 
     // Relative luminance: each sRGB channel is turned back into light level, then weighted by how bright the eye
