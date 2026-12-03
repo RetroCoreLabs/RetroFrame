@@ -214,6 +214,13 @@ public sealed class SideMenu : UserControl
     }
 
     /// <inheritdoc/>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        this.FindAncestorOfType<AppFrame>()?.MenuAttached();
+    }
+
+    /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -225,7 +232,7 @@ public sealed class SideMenu : UserControl
         else if (change.Property == RowsProperty)
         {
             ApplyFilter();
-            this.FindAncestorOfType<AppFrame>()?.ShowSelected();
+            this.FindAncestorOfType<AppFrame>()?.MenuAttached();
         }
         else if (change.Property == GroupingsProperty || change.Property == DescriptionProperty)
         {

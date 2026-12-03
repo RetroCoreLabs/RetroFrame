@@ -642,6 +642,43 @@ public sealed class AppFrame : UserControl
     }
 
     /// <summary>
+    /// Told by a side menu that it was put on screen, perhaps inside the app's own control, so it learns the state.
+    /// </summary>
+    internal void MenuAttached()
+    {
+        ShowSidePanel();
+
+        // Its rows are new to the frame, so the selected one is marked again.
+        ShowSelected();
+    }
+
+    // The first side menu in the side panel: the panel itself, or inside panels, content controls and decorators.
+    private static SideMenu? FindMenu(Control control)
+    {
+        if (control is SideMenu menu)
+            return menu;
+        if (control is Panel panel)
+        {
+            for (int i = 0; i < panel.Children.Count; i++)
+            {
+                SideMenu? found = FindMenu(panel.Children[i]);
+                if (found != null)
+                    return found;
+            }
+        }
+        else if (control is ContentControl cc && cc.Content is Control inner)
+        {
+            return FindMenu(inner);
+        }
+        else if (control is Decorator d && d.Child != null)
+        {
+            return FindMenu(d.Child);
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Marks the entry of the page showing again, after the side panel's rows were changed.
     /// </summary>
     internal void ShowSelected()
@@ -712,8 +749,9 @@ public sealed class AppFrame : UserControl
         _shrink.IsVisible = state == SidePanelState.Open;
         _widen.IsVisible = state == SidePanelState.Narrow;
 
-        // A side menu scrolls its own rows, so its filter box and description stay in place.
-        SideMenu? menu = SidePanel as SideMenu;
+        // A side menu scrolls its own rows, so its filter box and description stay in place. It may sit inside the app's
+        // own control (RetroCommander keeps its menus and events in one), so it is looked for, not only taken as is.
+        SideMenu? menu = SidePanel is Control panel ? FindMenu(panel) : null;
         _sideScroll.VerticalScrollBarVisibility = menu != null ? global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled : global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto;
         menu?.SetNarrow(state == SidePanelState.Narrow);
 

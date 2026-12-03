@@ -236,6 +236,38 @@ public class SideMenuTests
         }
     }
 
+    /// <summary>
+    /// A side menu inside the app's own control learns about the strip too, and the frame does not scroll around it;
+    /// also when the app puts the menu in after the frame is on screen.
+    /// </summary>
+    [AvaloniaTest]
+    public void MenuInsideAppControl_FollowsTheStrip()
+    {
+        (Window window, AppFrame frame, SideMenu menu) = Open();
+        try
+        {
+            frame.SidePanel = null;
+            UserControl own = new UserControl();
+            frame.SidePanel = own;
+            Dispatcher.UIThread.RunJobs();
+            own.Content = new Border { Child = menu };
+            Dispatcher.UIThread.RunJobs();
+            menu.FilterText = "bbc";
+            frame.SidePanelState = SidePanelState.Narrow;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Row(menu, "Apple II").IsEffectivelyVisible, Is.True, "The strip shows every row");
+            Assert.That(Named<TextBox>(menu, "SideMenuFilter").IsEffectivelyVisible, Is.False);
+            frame.SidePanelState = SidePanelState.Open;
+            Dispatcher.UIThread.RunJobs();
+            ScrollViewer outer = Named<Border>(window, "SidePanelHost").FindDescendantOfType<ScrollViewer>()!;
+            Assert.That(outer.VerticalScrollBarVisibility, Is.EqualTo(global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled), "Only the menu scrolls");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static TextBlock WithClass(Visual under, string name)
     {
         List<Visual> all = new List<Visual>(under.GetVisualDescendants());
