@@ -37,6 +37,7 @@ namespace RetroFrame.Avalonia.Controls;
 public sealed class ThemePickerButton : UserControl
 {
     private readonly ToggleButton _button;
+    private readonly ThemeChoices _choices;
     private readonly Popup _popup;
 
     /// <summary>
@@ -49,7 +50,8 @@ public sealed class ThemePickerButton : UserControl
         ToolTip.SetTip(_button, "Theme");
         AutomationProperties.SetName(_button, "Theme");
 
-        ThemeChoices choices = new ThemeChoices();
+        _choices = new ThemeChoices();
+        ThemeChoices choices = _choices;
 
         TextBlock label = new TextBlock { Text = "Appearance", FontSize = 11 };
         label.Classes.Add("muted");
@@ -81,6 +83,12 @@ public sealed class ThemePickerButton : UserControl
         root.Children.Add(_popup);
         Content = root;
     }
+
+    /// <summary>
+    /// Gets the theme choices inside the pop-up; set their <see cref="ThemeChoices.PickTheme"/> and
+    /// <see cref="ThemeChoices.PickMode"/> to run the app's own commands.
+    /// </summary>
+    public ThemeChoices Choices => _choices;
 
     /// <summary>
     /// Gets a value indicating whether the pop-up is open.

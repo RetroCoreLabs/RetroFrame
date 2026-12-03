@@ -355,6 +355,30 @@ public class AppFrameTests
         }
     }
 
+    /// <summary>
+    /// An app can switch Ctrl+B off and on again; the button still works.
+    /// </summary>
+    [AvaloniaTest]
+    public void CycleKey_CanBeSwitchedOff()
+    {
+        (Window window, AppFrame frame) = Open();
+        try
+        {
+            frame.CycleKeyEnabled = false;
+            window.KeyPressQwerty(PhysicalKey.B, RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Open), "Ctrl+B is left to the app");
+            frame.CycleKeyEnabled = true;
+            window.KeyPressQwerty(PhysicalKey.B, RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(frame.SidePanelState, Is.EqualTo(SidePanelState.Narrow));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static (Window Window, AppFrame Frame) Open()
     {
         StackPanel nav = new StackPanel();

@@ -99,6 +99,7 @@ public sealed class SettingsTab : UserControl
     private readonly StackPanel _buttons;
     private readonly SettingsSection _appearance;
     private readonly SettingsSection _about;
+    private readonly ThemeChoices _choices;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsTab"/> class.
@@ -126,7 +127,8 @@ public sealed class SettingsTab : UserControl
         TextBlock note = new TextBlock { Text = "The theme and the icons change at once and are remembered." };
         note.Classes.Add("help");
         StackPanel appearance = new StackPanel { Spacing = 12 };
-        appearance.Children.Add(new ThemeChoices { Width = 396, HorizontalAlignment = HorizontalAlignment.Left });
+        _choices = new ThemeChoices { Width = 396, HorizontalAlignment = HorizontalAlignment.Left };
+        appearance.Children.Add(_choices);
         appearance.Children.Add(new ColouredIconsCheckBox());
         appearance.Children.Add(note);
         appearance.Children.Add(extra);
@@ -153,7 +155,7 @@ public sealed class SettingsTab : UserControl
         ScrollViewer scroll = new ScrollViewer
         {
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Content = new Border { Child = card, Padding = new Thickness(0, 0, 16, 0), MaxWidth = 736, HorizontalAlignment = HorizontalAlignment.Stretch },
+            Content = new Border { Child = card, Padding = new Thickness(0, 0, 16, 0), MaxWidth = 736, HorizontalAlignment = HorizontalAlignment.Left },
         };
         Grid middle = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,16,*") };
         Grid.SetColumn(scroll, 2);
@@ -198,6 +200,12 @@ public sealed class SettingsTab : UserControl
         get => GetValue(AppearanceExtraProperty);
         set => SetValue(AppearanceExtraProperty, value);
     }
+
+    /// <summary>
+    /// Gets the theme choices in Appearance; set their <see cref="ThemeChoices.PickTheme"/> and
+    /// <see cref="ThemeChoices.PickMode"/> to run the app's own commands.
+    /// </summary>
+    public ThemeChoices ThemeChoices => _choices;
 
     /// <summary>
     /// Gets or sets the version information in About, one fact a line.

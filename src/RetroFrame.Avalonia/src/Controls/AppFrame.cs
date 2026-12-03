@@ -176,6 +176,12 @@ public sealed class AppFrame : UserControl
     public static readonly StyledProperty<string?> SelectedNavKeyProperty =
         AvaloniaProperty.Register<AppFrame, string?>(nameof(SelectedNavKey));
 
+    /// <summary>
+    /// Defines the <see cref="CycleKeyEnabled"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> CycleKeyEnabledProperty =
+        AvaloniaProperty.Register<AppFrame, bool>(nameof(CycleKeyEnabled), true);
+
     private readonly Border _side;
     private readonly Border _edge;
     private readonly ScrollViewer _sideScroll;
@@ -430,6 +436,16 @@ public sealed class AppFrame : UserControl
     }
 
     /// <summary>
+    /// Gets or sets a value indicating whether Ctrl+B cycles the side panel; an app whose machines need Ctrl+B
+    /// themselves turns it off. The button and the arrows still work.
+    /// </summary>
+    public bool CycleKeyEnabled
+    {
+        get => GetValue(CycleKeyEnabledProperty);
+        set => SetValue(CycleKeyEnabledProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets the side panel's content, usually a stack of <see cref="SideNavItem"/>.
     /// </summary>
     public object? SidePanel
@@ -564,8 +580,7 @@ public sealed class AppFrame : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _keyOwner = TopLevel.GetTopLevel(this);
-        if (_keyOwner != null && !_keyOwner.KeyBindings.Contains(_cycleKey))
-            _keyOwner.KeyBindings.Add(_cycleKey);
+        ShowCycleKey();
     }
 
     /// <inheritdoc/>
@@ -616,6 +631,10 @@ public sealed class AppFrame : UserControl
             _name.IsVisible = TitleSubject == null;
             _subject.IsVisible = TitleSubject != null;
         }
+        else if (change.Property == CycleKeyEnabledProperty)
+        {
+            ShowCycleKey();
+        }
         else if (change.Property == SettingsCommandProperty)
         {
             _settings.IsVisible = SettingsCommand != null;
@@ -663,6 +682,16 @@ public sealed class AppFrame : UserControl
         {
             MarkSelected(d.Child);
         }
+    }
+
+    private void ShowCycleKey()
+    {
+        if (_keyOwner == null)
+            return;
+        if (!CycleKeyEnabled)
+            _keyOwner.KeyBindings.Remove(_cycleKey);
+        else if (!_keyOwner.KeyBindings.Contains(_cycleKey))
+            _keyOwner.KeyBindings.Add(_cycleKey);
     }
 
     private static Button PanelArrow(string icon, string name, string tip, HorizontalAlignment side)

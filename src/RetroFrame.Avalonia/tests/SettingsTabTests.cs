@@ -121,6 +121,39 @@ public class SettingsTabTests
         }
     }
 
+    /// <summary>
+    /// A click on a theme runs the app's own command when it gives one, and changes nothing by itself; the card
+    /// starts 16 from the section list in a wide window.
+    /// </summary>
+    [AvaloniaTest]
+    public void ThemeHookAndCardPlace()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("RetroDark", persist: false);
+        SettingsTab tab = new SettingsTab();
+        string? picked = null;
+        tab.ThemeChoices.PickTheme = id => picked = id;
+        Window window = Open(tab);
+        window.Width = 1280;
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Named<Button>(window, "Theme_Nord").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(picked, Is.EqualTo("Nord"));
+            Assert.That(ThemeManager.Instance.ActiveThemeId, Is.EqualTo("RetroDark"), "The app decides");
+
+            ListBox list = Named<ListBox>(window, "SettingsSections");
+            Border card = Named<TextBlock>(window, "SettingsTitle").FindAncestorOfType<Border>()!;
+            double gap = card.TranslatePoint(default, window)!.Value.X - list.TranslatePoint(new Point(list.Bounds.Width, 0), window)!.Value.X;
+            Assert.That(gap, Is.EqualTo(16).Within(0.5));
+        }
+        finally
+        {
+            window.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
     private static Window Open(SettingsTab tab)
     {
         Window window = new Window { Width = 900, Height = 600, Content = new Border { Child = tab, Padding = new Thickness(24) } };

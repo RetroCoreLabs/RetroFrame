@@ -65,9 +65,38 @@ public sealed class ThemeChoices : UserControl
         Content = body;
         KeyDown += OnChoiceKeyDown;
 
-        ThemeManager.Instance.Applied += OnThemeApplied;
+        // Not subscribed here: the theme manager lives for ever, and a handler added before the control is on screen
+        // was never taken off again, so a picker that was built but never shown kept its whole window alive (found by
+        // RetroCore's test that a closed main window is released). OnAttachedToVisualTree subscribes.
         Show();
     }
+
+    /// <summary>
+    /// What a click on a theme does.
+    /// </summary>
+    /// <param name="themeId">
+    /// The theme picked.
+    /// </param>
+    public delegate void ThemePicked(string themeId);
+
+    /// <summary>
+    /// What a click on a mode button does.
+    /// </summary>
+    /// <param name="mode">
+    /// The mode picked.
+    /// </param>
+    public delegate void ModePicked(ThemeMode mode);
+
+    /// <summary>
+    /// Gets or sets what a click on a theme does, for an app that runs its own named command (UI style guide section
+    /// 13); null applies and saves the theme directly.
+    /// </summary>
+    public ThemePicked? PickTheme { get; set; }
+
+    /// <summary>
+    /// Gets or sets what a click on a mode button does; null sets the mode directly.
+    /// </summary>
+    public ModePicked? PickMode { get; set; }
 
     /// <inheritdoc/>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -100,7 +129,7 @@ public sealed class ThemeChoices : UserControl
         b.Classes.Add("mode-choice");
         ToolTip.SetTip(b, name);
         AutomationProperties.SetName(b, name);
-        b.Click += (_, _) => ThemeManager.Instance.SetMode(mode);
+        b.Click += (_, _) => ChooseMode(mode);
         return b;
     }
 
@@ -120,7 +149,7 @@ public sealed class ThemeChoices : UserControl
         {
             if (themes[i].IsLight != lightColumn)
                 continue;
-            ThemeRow row = new ThemeRow(themes[i].Id, themes[i].DisplayName);
+            ThemeRow row = new ThemeRow(this, themes[i].Id, themes[i].DisplayName);
             _rows.Add(row);
             list.Children.Add(row.Button);
         }
@@ -150,6 +179,22 @@ public sealed class ThemeChoices : UserControl
         }
     }
 
+    private void ChooseMode(ThemeMode mode)
+    {
+        if (PickMode != null)
+            PickMode(mode);
+        else
+            ThemeManager.Instance.SetMode(mode);
+    }
+
+    private void ChooseTheme(string themeId)
+    {
+        if (PickTheme != null)
+            PickTheme(themeId);
+        else
+            ThemeManager.Instance.SetTheme(themeId);
+    }
+
     private void OnThemeApplied(string themeId)
     {
         Show();
@@ -173,7 +218,7 @@ public sealed class ThemeChoices : UserControl
     // One theme name in a column: a full-width button with the name and a check mark at the right.
     private sealed class ThemeRow
     {
-        public ThemeRow(string id, string name)
+        public ThemeRow(ThemeChoices owner, string id, string name)
         {
             Id = id;
             Check = LineIcons.Make(LineIcons.Check);
@@ -193,7 +238,7 @@ public sealed class ThemeChoices : UserControl
             };
             Button.Classes.Add("theme-row");
             AutomationProperties.SetName(Button, name);
-            Button.Click += (_, _) => ThemeManager.Instance.SetTheme(id);
+            Button.Click += (_, _) => owner.ChooseTheme(id);
         }
 
         public string Id { get; }
