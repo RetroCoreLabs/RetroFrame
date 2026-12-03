@@ -26,6 +26,7 @@ namespace RetroFrame.Avalonia.Storage;
 public sealed class AppFolders
 {
     private readonly FreeSpaceReader _freeSpace;
+    private string? _diskImages;
 
     /// <summary>
     /// Reads how many bytes are free where a folder is.
@@ -88,6 +89,24 @@ public sealed class AppFolders
     public string Data { get; }
 
     /// <summary>
+    /// Gets the disk images folder: the machines' disk, floppy and tape images, the large files. It starts as a folder
+    /// inside the data folder and can be moved anywhere with <see cref="UseDiskImagesFolder"/>. A machine's own settings
+    /// are small and go in <see cref="Settings"/> like every other setting (Ronny, 2026-12-04: settings follow him
+    /// through OneDrive, disk images never do; RetroCore's 33 GB of images nearly filled C:).
+    /// </summary>
+    public string DiskImages => _diskImages ?? DefaultDiskImages;
+
+    /// <summary>
+    /// Gets where the disk images folder starts: the data folder, then "Disk images".
+    /// </summary>
+    public string DefaultDiskImages => Path.Combine(Data, "Disk images");
+
+    /// <summary>
+    /// Gets a value indicating whether the disk images folder was moved away from where it starts.
+    /// </summary>
+    public bool DiskImagesMoved => _diskImages != null;
+
+    /// <summary>
     /// Gets the logs folder inside the data folder.
     /// </summary>
     public string Logs => Path.Combine(Data, "Logs");
@@ -121,7 +140,7 @@ public sealed class AppFolders
     }
 
     /// <summary>
-    /// Makes the settings, themes, data and logs folders when they are missing.
+    /// Makes the settings, themes, data, logs and disk images folders when they are missing.
     /// </summary>
     public void Create()
     {
@@ -129,6 +148,27 @@ public sealed class AppFolders
         Directory.CreateDirectory(Themes);
         Directory.CreateDirectory(Data);
         Directory.CreateDirectory(Logs);
+        Directory.CreateDirectory(DiskImages);
+    }
+
+    /// <summary>
+    /// Puts the disk images folder somewhere else, such as another drive; the app keeps the choice in its settings and
+    /// passes it here at every start. Files already in the old place are not moved.
+    /// </summary>
+    /// <param name="folder">
+    /// The folder, a full path; null or empty goes back to where it starts.
+    /// </param>
+    public void UseDiskImagesFolder(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+        {
+            _diskImages = null;
+            return;
+        }
+
+        if (!Path.IsPathFullyQualified(folder))
+            throw new ArgumentException("The disk images folder must be a full path, such as a folder on another drive.", nameof(folder));
+        _diskImages = Path.GetFullPath(folder);
     }
 
     /// <summary>
