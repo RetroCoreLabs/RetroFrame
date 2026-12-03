@@ -100,7 +100,16 @@ public sealed class SideNavItem : Button
     public static readonly StyledProperty<ICommand?> StartCommandProperty =
         AvaloniaProperty.Register<SideNavItem, ICommand?>(nameof(StartCommand));
 
+    /// <summary>
+    /// Defines the <see cref="StartAnotherCommand"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ICommand?> StartAnotherCommandProperty =
+        AvaloniaProperty.Register<SideNavItem, ICommand?>(nameof(StartAnotherCommand));
+
     private readonly Border _indent;
+    private MenuItem? _startAnother;
+    private bool _ownMenu;
+    private bool _placing;
     private readonly TextBlock _note;
     private readonly ItemTile _tile;
     private readonly Ellipse _dot;
@@ -208,12 +217,26 @@ public sealed class SideNavItem : Button
     /// <summary>
     /// Gets or sets what a double click or Enter does: start the thing, or bring it to the front when it is already
     /// started (UI style guide section 3). Its parameter is <see cref="Button.CommandParameter"/>. Starting another one
-    /// belongs in the row's <see cref="Control.ContextMenu"/>, which also opens with the menu key and Shift+F10.
+    /// is <see cref="StartAnotherCommand"/>, in the row's <see cref="Control.ContextMenu"/>, which also opens with the
+    /// menu key and Shift+F10.
     /// </summary>
     public ICommand? StartCommand
     {
         get => GetValue(StartCommandProperty);
         set => SetValue(StartCommandProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets what the row menu's entry "Start another" does; null, the default, shows no such entry. Set it only
+    /// where the app allows several of the thing at once (UI style guide section 3: today RetroTerm's connections). The
+    /// entry goes first in the row's <see cref="Control.ContextMenu"/>, which is made when the app has none; its
+    /// parameter is <see cref="Button.CommandParameter"/>. An app's own menu must hold its entries in Items, not
+    /// fill them from ItemsSource, or the entry cannot be put in.
+    /// </summary>
+    public ICommand? StartAnotherCommand
+    {
+        get => GetValue(StartAnotherCommandProperty);
+        set => SetValue(StartAnotherCommandProperty, value);
     }
 
     /// <summary>
@@ -324,6 +347,61 @@ public sealed class SideNavItem : Button
         else if (change.Property == IsSelectedProperty)
         {
             Classes.Set("chosen", IsSelected);
+        }
+        else if (change.Property == StartAnotherCommandProperty || change.Property == CommandParameterProperty)
+        {
+            PlaceStartAnother();
+        }
+        else if (change.Property == ContextMenuProperty && !_placing)
+        {
+            // The app gave the row its own menu: the entry moves into it.
+            _ownMenu = false;
+            _startAnother = null;
+            PlaceStartAnother();
+        }
+    }
+
+    // Puts "Start another" first in the row's menu while there is a command for it, and takes it out when there is not.
+    private void PlaceStartAnother()
+    {
+        _placing = true;
+        try
+        {
+            ICommand? another = StartAnotherCommand;
+            ContextMenu? menu = ContextMenu;
+            if (another == null)
+            {
+                if (_startAnother != null && menu != null)
+                    menu.Items.Remove(_startAnother);
+                _startAnother = null;
+                if (_ownMenu)
+                {
+                    ContextMenu = null;
+                    _ownMenu = false;
+                }
+
+                return;
+            }
+
+            if (menu == null)
+            {
+                menu = new ContextMenu();
+                ContextMenu = menu;
+                _ownMenu = true;
+            }
+
+            if (_startAnother == null)
+            {
+                _startAnother = new MenuItem { Header = "Start another", Name = "StartAnother" };
+                menu.Items.Insert(0, _startAnother);
+            }
+
+            _startAnother.Command = another;
+            _startAnother.CommandParameter = CommandParameter;
+        }
+        finally
+        {
+            _placing = false;
         }
     }
 

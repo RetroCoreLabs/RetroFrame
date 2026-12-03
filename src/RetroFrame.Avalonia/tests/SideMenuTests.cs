@@ -200,7 +200,8 @@ public class SideMenuTests
             row.Command = clicked;
             row.CommandParameter = "bbc";
             row.Note = "NDFS";
-            row.ContextMenu = new ContextMenu { ItemsSource = new[] { new MenuItem { Header = "Start another" } } };
+            row.ContextMenu = new ContextMenu();
+            row.ContextMenu.Items.Add(new MenuItem { Header = "Rename" });
             Dispatcher.UIThread.RunJobs();
 
             Point middle = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
@@ -233,6 +234,26 @@ public class SideMenuTests
             frame.SidePanelState = SidePanelState.Narrow;
             Dispatcher.UIThread.RunJobs();
             Assert.That(note.IsEffectivelyVisible, Is.False, "No note in the strip");
+
+            // "Start another" only where the app allows several: off by default, first in the app's own menu when on,
+            // and its own small menu when the app has none.
+            Assert.That(Entry(row.ContextMenu!, "StartAnother"), Is.Null, "Off by default");
+            Counter another = new Counter();
+            row.StartAnotherCommand = another;
+            MenuItem? entry = Entry(row.ContextMenu!, "StartAnother");
+            Assert.That(entry, Is.Not.Null);
+            Assert.That(row.ContextMenu!.Items.IndexOf(entry), Is.EqualTo(0), "First in the app's menu");
+            entry!.Command!.Execute(entry.CommandParameter);
+            Assert.That(another.Times, Is.EqualTo(1));
+            Assert.That(another.Parameter, Is.EqualTo("bbc"));
+            row.StartAnotherCommand = null;
+            Assert.That(Entry(row.ContextMenu!, "StartAnother"), Is.Null, "Off again");
+            Assert.That(row.ContextMenu!.Items.Count, Is.EqualTo(1), "The app's own entries stay");
+            SideNavItem plain = Row(menu, "Apple II");
+            plain.StartAnotherCommand = another;
+            Assert.That(Entry(plain.ContextMenu!, "StartAnother"), Is.Not.Null, "A menu is made for it");
+            plain.StartAnotherCommand = null;
+            Assert.That(plain.ContextMenu, Is.Null, "And taken away again");
         }
         finally
         {
@@ -270,6 +291,17 @@ public class SideMenuTests
         {
             window.Close();
         }
+    }
+
+    private static MenuItem? Entry(ContextMenu menu, string name)
+    {
+        for (int i = 0; i < menu.Items.Count; i++)
+        {
+            if (menu.Items[i] is MenuItem m && m.Name == name)
+                return m;
+        }
+
+        return null;
     }
 
     private static TextBlock WithClass(Visual under, string name)
