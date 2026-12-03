@@ -228,6 +228,12 @@ public static class LineIcons
         "M4,6 L8,10 L12,6";
 
     /// <summary>
+    /// A keyboard seen from above: two rows of keys and a long space bar (the virtual keyboard).
+    /// </summary>
+    public const string Keyboard =
+        "M2,3.5 L14,3.5 A1,1 0 0 1 15,4.5 L15,11.5 A1,1 0 0 1 14,12.5 L2,12.5 A1,1 0 0 1 1,11.5 L1,4.5 A1,1 0 0 1 2,3.5 Z M3.5,6 L3.6,6 M6,6 L6.1,6 M8.5,6 L8.6,6 M11,6 L11.1,6 M12.5,6 L12.6,6 M4.75,8 L4.85,8 M7.25,8 L7.35,8 M9.75,8 L9.85,8 M12,8 L12.1,8 M5,10.25 L11,10.25";
+
+    /// <summary>
     /// An arrow leaving a box up to the right: open in its own window.
     /// </summary>
     public const string PopOut =

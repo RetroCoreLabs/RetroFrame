@@ -111,6 +111,42 @@ public class PageTabsTests
         }
     }
 
+    /// <summary>
+    /// The icon toggle: 24 square, icon only, its tooltip; while on it has the selected fill and an accent icon.
+    /// </summary>
+    [AvaloniaTest]
+    public void IconToggleButton_PressedWhileOn()
+    {
+        RetroFrame.Avalonia.Themes.ThemeManager.Instance.Apply("Light", persist: false);
+        IconToggleButton button = new IconToggleButton { Icon = LineIcons.Keyboard, Tip = "Virtual keyboard" };
+        Window window = new Window { Width = 200, Height = 100, Content = button };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(button.Bounds.Width, Is.EqualTo(24));
+            Assert.That(button.Bounds.Height, Is.EqualTo(24));
+            Assert.That(ToolTip.GetTip(button), Is.EqualTo("Virtual keyboard"));
+            global::Avalonia.Controls.Shapes.Path icon = (global::Avalonia.Controls.Shapes.Path)button.Content!;
+            global::Avalonia.Media.IBrush? off = icon.Stroke;
+            button.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(icon.Stroke, Is.Not.EqualTo(off), "The icon turns accent while on");
+            Assert.That(((global::Avalonia.Media.ISolidColorBrush)icon.Stroke!).Color, Is.EqualTo(((global::Avalonia.Media.ISolidColorBrush)Accent(button)).Color));
+            Save(window, "icon-toggle-on");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static object Accent(Control control)
+    {
+        Assert.That(control.TryFindResource("UiAccentBrush", control.ActualThemeVariant, out object? brush), Is.True);
+        return brush!;
+    }
+
     private static void Save(Window window, string name)
     {
         Dispatcher.UIThread.RunJobs();
