@@ -55,7 +55,8 @@ public class AppFoldersTests
         Assert.That(f.DiskImages, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Disk images")), "Starts under the data folder");
         Assert.That(f.DiskImagesMoved, Is.False);
         f.Create();
-        Assert.That(Directory.Exists(f.Themes) && Directory.Exists(f.Logs) && Directory.Exists(f.DiskImages), Is.True);
+        Assert.That(f.Exports, Is.EqualTo(Path.Combine(_root, "Documents", "RetroTest", "Exports")), "Exports in Documents");
+        Assert.That(Directory.Exists(f.Themes) && Directory.Exists(f.Logs) && Directory.Exists(f.DiskImages) && Directory.Exists(f.Exports), Is.True);
 
         string elsewhere = Path.Combine(_root, "OtherDrive", "RetroData");
         f.UseDiskImagesFolder(elsewhere);

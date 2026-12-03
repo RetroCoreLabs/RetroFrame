@@ -89,6 +89,13 @@ public sealed class AppFolders
     public string Data { get; }
 
     /// <summary>
+    /// Gets the exports folder inside the settings folder: where File, Export machine saves and File, Import machine
+    /// opens by default (UI style guide, backup of machines). It sits in Documents, so exports follow the user through
+    /// OneDrive (Ronny, 2026-12-04); the file picker can still choose any other place.
+    /// </summary>
+    public string Exports => Path.Combine(Settings, "Exports");
+
+    /// <summary>
     /// Gets the disk images folder: the machines' disk, floppy and tape images, the large files. It starts as a folder
     /// inside the data folder and can be moved anywhere with <see cref="UseDiskImagesFolder"/>. A machine's own settings
     /// are small and go in <see cref="Settings"/> like every other setting (Ronny, 2026-12-04: settings follow him
@@ -140,7 +147,7 @@ public sealed class AppFolders
     }
 
     /// <summary>
-    /// Makes the settings, themes, data, logs and disk images folders when they are missing.
+    /// Makes the settings, themes, exports, data, logs and disk images folders when they are missing.
     /// </summary>
     public void Create()
     {
@@ -149,6 +156,7 @@ public sealed class AppFolders
         Directory.CreateDirectory(Data);
         Directory.CreateDirectory(Logs);
         Directory.CreateDirectory(DiskImages);
+        Directory.CreateDirectory(Exports);
     }
 
     /// <summary>
