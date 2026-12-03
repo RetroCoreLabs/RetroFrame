@@ -25,6 +25,19 @@ namespace RetroFrame.Avalonia.Storage;
 /// </remarks>
 public sealed class AppFolders
 {
+    private readonly FreeSpaceReader _freeSpace;
+
+    /// <summary>
+    /// Reads how many bytes are free where a folder is.
+    /// </summary>
+    /// <param name="folder">
+    /// A folder; it may not exist yet.
+    /// </param>
+    /// <returns>
+    /// The free bytes on its disk.
+    /// </returns>
+    public delegate long FreeSpaceReader(string folder);
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AppFolders"/> class with given roots; a test passes its own.
     /// </summary>
@@ -40,8 +53,12 @@ public sealed class AppFolders
     /// <param name="oldRoot">
     /// Where the app kept its files before, normally the roaming application data folder; null when there is none.
     /// </param>
-    public AppFolders(string appName, string documentsRoot, string localRoot, string? oldRoot)
+    /// <param name="freeSpace">
+    /// Reads the free space before a copy; null reads the real disk. A test passes its own to act out a full disk.
+    /// </param>
+    public AppFolders(string appName, string documentsRoot, string localRoot, string? oldRoot, FreeSpaceReader? freeSpace = null)
     {
+        _freeSpace = freeSpace ?? RealFreeSpace;
         if (string.IsNullOrWhiteSpace(appName) || appName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             throw new ArgumentException("The app name must be a plain folder name.", nameof(appName));
         AppName = appName;
@@ -115,9 +132,15 @@ public sealed class AppFolders
     }
 
     /// <summary>
-    /// Copies a file or a folder from the old place to a new one, once: only when the new place does not have it yet.
-    /// The old one is never deleted.
+    /// Copies a file or a folder from the old place to a new one, once: only when the new place does not have it yet,
+    /// and only when it fits. The old one is never deleted.
     /// </summary>
+    /// <remarks>
+    /// Before copying, the size of what is copied is measured against the free space at the new place. When it does
+    /// not fit, nothing is copied and the result says to keep using the old place; the app says so on screen (RetroCore
+    /// had 33 GB of files and 22.6 GB free). The copy goes to a side name first and gets its real name only when it is
+    /// complete, so a copy that fails half-way never looks like a finished one; the half is taken away again.
+    /// </remarks>
     /// <param name="name">
     /// The file or folder name inside <see cref="Old"/>: "ui-settings.json".
     /// </param>
@@ -125,30 +148,77 @@ public sealed class AppFolders
     /// Where it goes: <see cref="Settings"/> or <see cref="Data"/>.
     /// </param>
     /// <returns>
-    /// What happened, for the app to report (the log, or a line in its first window).
+    /// What happened and which path the app uses from now on, for it to report (the log, or a line on screen).
     /// </returns>
     public CopyResult CopyOld(string name, string toFolder)
     {
         string to = Path.Combine(toFolder, name);
         if (File.Exists(to) || Directory.Exists(to))
-            return new CopyResult(name, CopyOutcome.AlreadyThere, to);
+            return new CopyResult(name, CopyOutcome.AlreadyThere, to, to, 0, 0);
         if (Old == null)
-            return new CopyResult(name, CopyOutcome.NoOldFile, to);
+            return new CopyResult(name, CopyOutcome.NoOldFile, to, to, 0, 0);
         string from = Path.Combine(Old, name);
-        if (File.Exists(from))
+        bool file = File.Exists(from);
+        if (!file && !Directory.Exists(from))
+            return new CopyResult(name, CopyOutcome.NoOldFile, to, to, 0, 0);
+
+        long needed = file ? new FileInfo(from).Length : FolderSize(from);
+        long free = _freeSpace(toFolder);
+        if (needed > free)
+            return new CopyResult(name, CopyOutcome.NotEnoughSpace, to, from, needed, free);
+
+        string side = to + ".copying";
+        DeleteSide(side);
+        try
         {
             Directory.CreateDirectory(toFolder);
-            File.Copy(from, to, overwrite: false);
-            return new CopyResult(name, CopyOutcome.Copied, to);
+            if (file)
+            {
+                File.Copy(from, side, overwrite: false);
+                File.Move(side, to);
+            }
+            else
+            {
+                CopyFolder(from, side);
+                Directory.Move(side, to);
+            }
         }
-
-        if (Directory.Exists(from))
+        catch (IOException)
         {
-            CopyFolder(from, to);
-            return new CopyResult(name, CopyOutcome.Copied, to);
+            // A full disk or a locked file part-way: the half copy goes, the old place stays in use, and the error is
+            // passed on so the app can say what happened.
+            DeleteSide(side);
+            throw;
         }
 
-        return new CopyResult(name, CopyOutcome.NoOldFile, to);
+        return new CopyResult(name, CopyOutcome.Copied, to, to, needed, free);
+    }
+
+    // The real free space on the disk a folder is on (the folder itself may not exist yet).
+    private static long RealFreeSpace(string folder)
+    {
+        string? root = Path.GetPathRoot(Path.GetFullPath(folder));
+        return new DriveInfo(string.IsNullOrEmpty(root) ? folder : root).AvailableFreeSpace;
+    }
+
+    private static long FolderSize(string folder)
+    {
+        long size = 0;
+        string[] files = Directory.GetFiles(folder);
+        for (int i = 0; i < files.Length; i++)
+            size += new FileInfo(files[i]).Length;
+        string[] folders = Directory.GetDirectories(folder);
+        for (int i = 0; i < folders.Length; i++)
+            size += FolderSize(folders[i]);
+        return size;
+    }
+
+    private static void DeleteSide(string side)
+    {
+        if (File.Exists(side))
+            File.Delete(side);
+        else if (Directory.Exists(side))
+            Directory.Delete(side, recursive: true);
     }
 
     // A whole folder, every file and subfolder, nothing overwritten (the target did not exist when this started).
@@ -183,6 +253,12 @@ public enum CopyOutcome
     /// The old place does not have it.
     /// </summary>
     NoOldFile,
+
+    /// <summary>
+    /// It does not fit in the free space at the new place, so nothing was copied; the app keeps using the old place
+    /// and says so on screen.
+    /// </summary>
+    NotEnoughSpace,
 }
 
 /// <summary>
@@ -197,4 +273,13 @@ public enum CopyOutcome
 /// <param name="NewPath">
 /// Where it is, or would be, in the new place.
 /// </param>
-public readonly record struct CopyResult(string Name, CopyOutcome Outcome, string NewPath);
+/// <param name="UsePath">
+/// Where the app reads and writes it from now on: the new place, or the old one when it did not fit.
+/// </param>
+/// <param name="Needed">
+/// The bytes it takes; 0 when nothing was measured.
+/// </param>
+/// <param name="Free">
+/// The bytes free at the new place when it was measured; 0 when nothing was measured.
+/// </param>
+public readonly record struct CopyResult(string Name, CopyOutcome Outcome, string NewPath, string UsePath, long Needed, long Free);

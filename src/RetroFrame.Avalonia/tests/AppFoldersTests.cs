@@ -91,6 +91,36 @@ public class AppFoldersTests
         Assert.That(new AppFolders("RetroTest", _root, _root, null).CopyOld("x", _root).Outcome, Is.EqualTo(CopyOutcome.NoOldFile));
     }
 
+    /// <summary>
+    /// What does not fit is not copied: the old place stays in use and the sizes are given; what fits is copied.
+    /// </summary>
+    [Test]
+    public void CopyOld_ChecksTheFreeSpace()
+    {
+        long free = 10;
+        AppFolders f = new AppFolders("RetroTest", Path.Combine(_root, "Documents"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"), _ => free);
+        Directory.CreateDirectory(Path.Combine(f.Old!, "discs", "inner"));
+        File.WriteAllText(Path.Combine(f.Old!, "discs", "a.img"), "123456");
+        File.WriteAllText(Path.Combine(f.Old!, "discs", "inner", "b.img"), "7890123");
+
+        CopyResult r = f.CopyOld("discs", f.Data);
+        Assert.That(r.Outcome, Is.EqualTo(CopyOutcome.NotEnoughSpace));
+        Assert.That(r.Needed, Is.EqualTo(13), "Every file in the folder is counted");
+        Assert.That(r.Free, Is.EqualTo(10));
+        Assert.That(r.UsePath, Is.EqualTo(Path.Combine(f.Old!, "discs")), "The old place stays in use");
+        Assert.That(Directory.Exists(Path.Combine(f.Data, "discs")) || Directory.Exists(Path.Combine(f.Data, "discs.copying")), Is.False, "Nothing copied");
+
+        free = 13;
+        r = f.CopyOld("discs", f.Data);
+        Assert.That(r.Outcome, Is.EqualTo(CopyOutcome.Copied));
+        Assert.That(r.UsePath, Is.EqualTo(Path.Combine(f.Data, "discs")));
+        Assert.That(File.ReadAllText(Path.Combine(f.Data, "discs", "inner", "b.img")), Is.EqualTo("7890123"));
+        Assert.That(Directory.Exists(Path.Combine(f.Data, "discs.copying")), Is.False, "The side name is gone");
+
+        // The real disk is read when no reader is given.
+        Assert.That(new AppFolders("RetroTest", _root, _root, Path.Combine(_root, "Roaming")).CopyOld("discs", Path.Combine(_root, "real")).Outcome, Is.EqualTo(CopyOutcome.Copied));
+    }
+
     private AppFolders Folders()
     {
         return new AppFolders("RetroTest", Path.Combine(_root, "Documents"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
