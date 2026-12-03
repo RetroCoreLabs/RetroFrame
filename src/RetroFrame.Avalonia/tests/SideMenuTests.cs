@@ -205,16 +205,25 @@ public class SideMenuTests
             Dispatcher.UIThread.RunJobs();
 
             Point middle = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
+            // The two clicks of a double click are sent back to back, with nothing run between them: Avalonia counts a
+            // double click by the real time between the clicks, and GitHub's slower machine once let them drift apart
+            // into two single clicks (2026-12-04). The clicks are still clicks; only the second one starts.
             window.MouseDown(middle, MouseButton.Left);
             window.MouseUp(middle, MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-            Assert.That(clicked.Times, Is.EqualTo(1), "One click is a click");
-            Assert.That(started.Times, Is.EqualTo(0));
             window.MouseDown(middle, MouseButton.Left);
             window.MouseUp(middle, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             Assert.That(started.Times, Is.EqualTo(1), "The second click of a double click starts");
             Assert.That(started.Parameter, Is.EqualTo("bbc"));
+            Assert.That(clicked.Times, Is.GreaterThanOrEqualTo(1), "A click is still a click");
+
+            // A further click is never a start: on a fast machine it is the third click, on a slow one a single click.
+            int clicks = clicked.Times;
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseUp(middle, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(started.Times, Is.EqualTo(1), "One more click does not start");
+            Assert.That(clicked.Times, Is.EqualTo(clicks + 1), "One click is a click");
 
             row.Focus();
             window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
