@@ -167,7 +167,11 @@ public class SideMenuTests
             frame.SidePanelState = SidePanelState.Narrow;
             Dispatcher.UIThread.RunJobs();
             Assert.That(Row(menu, "BBC Micro").IsEffectivelyVisible, Is.False, "Folded in the strip too");
+            Assert.That(all.IsEffectivelyVisible, Is.False, "A folded section draws no line in the strip");
+            Assert.That(Group(menu, "Favourites").IsEffectivelyVisible, Is.True, "A section with rows keeps its line");
             frame.SidePanelState = SidePanelState.Open;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(all.IsEffectivelyVisible, Is.True, "Open, the heading stays so it can be opened again");
             all.IsExpanded = true;
             Dispatcher.UIThread.RunJobs();
             Assert.That(Row(menu, "BBC Micro").IsEffectivelyVisible, Is.True);

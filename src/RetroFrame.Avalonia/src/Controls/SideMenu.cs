@@ -286,6 +286,8 @@ public sealed class SideMenu : UserControl
         if (filter.Length == 0 || _narrow || !ShowFilter)
         {
             HideFolded(all);
+            if (_narrow)
+                HideEmptyLines(all);
             return;
         }
 
@@ -317,6 +319,31 @@ public sealed class SideMenu : UserControl
         }
 
         _nothing.IsVisible = !any;
+    }
+
+    // In the strip a heading is only a line, so one with no row showing under it (empty, or folded) is hidden too:
+    // otherwise two lines stack (RetroCommander, 2026-12-03). Open, the heading stays, so it can be opened again.
+    private void HideEmptyLines(List<Control> all)
+    {
+        // Backwards, as in the filter: rest[n] is true when a showing row belongs to a group of level n or deeper.
+        bool[] rest = new bool[2];
+        for (int i = all.Count - 1; i >= 0; i--)
+        {
+            if (all[i] is SideNavItem item)
+            {
+                if (item.IsVisible)
+                    rest[0] = rest[1] = true;
+            }
+            else if (all[i] is SideNavGroup group)
+            {
+                int level = group.IsSubgroup ? 1 : 0;
+                if (!rest[level] && group.IsVisible)
+                    Hide(group);
+                rest[1] = false;
+                if (level == 0)
+                    rest[0] = false;
+            }
+        }
     }
 
     // The rows of a folded group, up to the next group at the same level or above, subgroups included.
