@@ -145,6 +145,51 @@ public class DialogsTests
         }
     }
 
+    /// <summary>
+    /// A question that asks for a name: the text box starts with the old name, the main button waits while it is empty,
+    /// Enter gives the trimmed text, and an MCP server can type and press.
+    /// </summary>
+    [AvaloniaTest]
+    public void AskText_GivesTheName()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("RetroDark", persist: false);
+        Window owner = Owner();
+        try
+        {
+            DialogRequest rename = new DialogRequest { AppName = "RetroCommander", Heading = "Rename GAMES.SSD", Input = "GAMES.SSD", Buttons = new[] { "Rename" } };
+            Task<string?> asked = Dialogs.AskTextAsync(owner, rename);
+            DialogWindow window = Top();
+            TextBox box = Named<TextBox>(window, "DialogInput");
+            Button main = Named<Button>(window, "Dialog_Rename");
+            Assert.That(box.Text, Is.EqualTo("GAMES.SSD"));
+            Assert.That(main.IsEnabled, Is.True);
+            Save(window, "dialog-ask-text");
+            window.InputText = "  ";
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(main.IsEnabled, Is.False, "Waits for a name");
+            Assert.That(window.Press("Rename"), Is.False, "Not even from MCP");
+            window.InputText = " ELITE.SSD ";
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(asked.IsCompleted, Is.True);
+            Assert.That(asked.Result, Is.EqualTo("ELITE.SSD"));
+
+            asked = Dialogs.AskTextAsync(owner, new DialogRequest { AppName = "RetroCommander", Heading = "New folder", Buttons = new[] { "Create" } });
+            Assert.That(Named<Button>(Top(), "Dialog_Create").IsEnabled, Is.False, "Empty to start with");
+            Top().InputText = "DISCS";
+            Assert.That(Top().Press("cancel"), Is.True);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(asked.Result, Is.Null, "The way out gives no text");
+        }
+        finally
+        {
+            owner.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
     private static Window Owner()
     {
         Window owner = new Window { Width = 800, Height = 600 };

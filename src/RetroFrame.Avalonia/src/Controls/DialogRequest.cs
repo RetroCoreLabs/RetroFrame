@@ -51,6 +51,12 @@ public sealed class DialogRequest
     public string? Cancel { get; set; } = "Cancel";
 
     /// <summary>
+    /// Gets or sets the text a text box starts with, for a question that asks for a name; null shows no text box. The
+    /// text starts selected, and the main button waits until something is typed.
+    /// </summary>
+    public string? Input { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the main button is a danger button (stop a machine, overwrite); a
     /// delete always is.
     /// </summary>

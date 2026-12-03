@@ -34,6 +34,7 @@ public sealed class DialogWindow : Window
     public const double DialogWidth = 460;
 
     private readonly List<Button> _buttons = new List<Button>();
+    private readonly TextBox? _input;
     private readonly string? _cancel;
 
     /// <summary>
@@ -90,6 +91,13 @@ public sealed class DialogWindow : Window
             words.Children.Add(box);
         }
 
+        if (request.Input != null)
+        {
+            _input = new TextBox { Text = request.Input, Name = "DialogInput", Margin = new Thickness(0, 6, 0, 0) };
+            AutomationProperties.SetName(_input, Heading);
+            words.Children.Add(_input);
+        }
+
         Grid top = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 16, Margin = new Thickness(16) };
         Grid.SetColumn(words, 1);
         top.Children.Add(iconBox);
@@ -113,6 +121,19 @@ public sealed class DialogWindow : Window
         root.Children.Add(bottom);
         root.Children.Add(top);
         Content = root;
+
+        if (_input != null)
+        {
+            // The main button waits until a name is typed; the text starts selected, so typing replaces it.
+            Button main = _buttons[0];
+            main.IsEnabled = !string.IsNullOrWhiteSpace(_input.Text);
+            _input.TextChanged += (_, _) => main.IsEnabled = !string.IsNullOrWhiteSpace(_input.Text);
+            Opened += (_, _) =>
+            {
+                _input.Focus();
+                _input.SelectAll();
+            };
+        }
 
         Button MakeButton(string words2, bool main, bool danger)
         {
@@ -157,6 +178,20 @@ public sealed class DialogWindow : Window
     }
 
     /// <summary>
+    /// Gets or sets the text in the text box (for an app's MCP server); null when the window has none.
+    /// </summary>
+    public string? InputText
+    {
+        get => _input?.Text;
+        set
+        {
+            if (_input == null)
+                throw new InvalidOperationException("This window has no text box.");
+            _input.Text = value;
+        }
+    }
+
+    /// <summary>
     /// Presses a button by its words, as a person would (for an app's MCP server).
     /// </summary>
     /// <param name="words">
@@ -172,6 +207,9 @@ public sealed class DialogWindow : Window
             string label = (string)_buttons[i].Content!;
             if (string.Equals(label, words, StringComparison.OrdinalIgnoreCase))
             {
+                // As a person: a button that waits for a name cannot be pressed yet.
+                if (!_buttons[i].IsEnabled)
+                    return false;
                 Close(label);
                 return true;
             }

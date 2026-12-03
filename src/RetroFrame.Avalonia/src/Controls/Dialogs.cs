@@ -91,6 +91,31 @@ public static class Dialogs
     }
 
     /// <summary>
+    /// Asks for a text, such as a new name: a text box under the question, the text selected, and the main button
+    /// waiting until something is typed.
+    /// </summary>
+    /// <param name="owner">
+    /// The window it belongs to.
+    /// </param>
+    /// <param name="request">
+    /// The question; its <see cref="DialogRequest.Input"/> is the starting text (null counts as empty) and its first
+    /// button the action ("Rename", "Create").
+    /// </param>
+    /// <returns>
+    /// The text typed, trimmed; null when the way out was chosen.
+    /// </returns>
+    public static async Task<string?> AskTextAsync(Window owner, DialogRequest request)
+    {
+        request.Input ??= string.Empty;
+        DialogWindow window = new DialogWindow(request);
+        s_open.Add(window);
+        string? answer = await window.ShowDialog<string?>(owner);
+        if (answer == null || answer == request.Cancel || request.Buttons.Count == 0 || answer != request.Buttons[0])
+            return null;
+        return window.InputText?.Trim();
+    }
+
+    /// <summary>
     /// Asks on closing what to do with unsaved things: <c>[Save all] [Don't save] [Cancel]</c>, or <c>[Save]</c> for one.
     /// </summary>
     /// <param name="owner">
