@@ -190,6 +190,48 @@ public class DialogsTests
         }
     }
 
+    /// <summary>
+    /// A safe button can take Enter instead of the main action, and a block of fixed-width text shows in a box (an SSH
+    /// host key question, made safe: Enter rejects). A name that matches no button fails at once.
+    /// </summary>
+    [AvaloniaTest]
+    public void EnterButtonAndCode()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("Dark", persist: false);
+        Window owner = Owner();
+        try
+        {
+            Task<string?> asked = Dialogs.AskAsync(owner, new DialogRequest
+            {
+                AppName = "RetroTerm",
+                Heading = "Trust this host key?",
+                Text = "The server sent a key this computer has not seen before.",
+                Code = "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+                Buttons = new[] { "Trust", "Reject" },
+                Danger = true,
+                EnterButton = "Reject",
+                Cancel = null,
+            });
+            DialogWindow window = Top();
+            Assert.That(Named<Button>(window, "Dialog_Reject").IsDefault, Is.True);
+            Assert.That(Named<Button>(window, "Dialog_Trust").IsDefault, Is.False);
+            Assert.That(Named<Border>(window, "DialogCode").IsEffectivelyVisible, Is.True);
+            Save(window, "dialog-code-Dark");
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(asked.Result, Is.EqualTo("Reject"), "Enter takes the safe choice");
+
+            Task<string?> wrong = Dialogs.AskAsync(owner, new DialogRequest { Heading = "x", Buttons = new[] { "Go" }, EnterButton = "Nope" });
+            Assert.That(wrong.Exception?.InnerException, Is.InstanceOf<System.ArgumentException>(), "A wrong name fails at once");
+        }
+        finally
+        {
+            owner.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
     private static Window Owner()
     {
         Window owner = new Window { Width = 800, Height = 600 };

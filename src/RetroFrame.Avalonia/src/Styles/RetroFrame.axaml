@@ -140,15 +140,16 @@
   </Style>
 
   <!-- A main action that cannot be undone: delete, overwrite, power off. Used instead of accent, never with it. -->
+  <!-- Its own fill, not the fault red as it is: see ThemeKeys.Danger. -->
   <Style Selector="Button.danger /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource UiFaultBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource UiFaultBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource UiOnFaultBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource UiDangerBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiDangerBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnDangerBrush}"/>
   </Style>
   <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource UiFaultBrush}"/>
+    <Setter Property="Background" Value="{DynamicResource UiDangerBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource UiTextBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource UiOnFaultBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiOnDangerBrush}"/>
   </Style>
 
   <!-- ===================== Input ===================== -->

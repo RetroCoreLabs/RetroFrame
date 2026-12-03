@@ -66,6 +66,13 @@ public class ThemeTests
             Check(low, id, rd, ThemeKeys.Text, ThemeKeys.Hover);
             Check(low, id, rd, ThemeKeys.OnAccent, ThemeKeys.Accent);
             Check(low, id, rd, ThemeKeys.OnFault, ThemeKeys.Fault);
+
+            // The danger button: white text that reads, on a fill that is still the theme's red (RetroTerm saw pale
+            // pink in Dark).
+            Check(low, id, rd, ThemeKeys.OnDanger, ThemeKeys.Danger);
+            Color danger = ((ISolidColorBrush)rd[ThemeKeys.Danger]!).Color;
+            if (danger.R <= danger.G || danger.R <= danger.B)
+                low.Add(id + ": the danger fill is not red");
             Check(low, id, rd, ThemeKeys.FaultText, ThemeKeys.FaultBackground);
             Check(low, id, rd, ThemeKeys.Text, ThemeKeys.WarningBackground);
         }

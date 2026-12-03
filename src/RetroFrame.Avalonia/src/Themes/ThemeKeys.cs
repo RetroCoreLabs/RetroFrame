@@ -142,6 +142,20 @@ public static class ThemeKeys
     public const string OnFault = "UiOnFaultBrush";
 
     /// <summary>
+    /// The fill of a danger button: the theme's fault red, darkened just enough for white text to read (contrast 4.5).
+    /// </summary>
+    /// <remarks>
+    /// Some dark themes have a light fault red, which is right for a dot or an icon on a dark panel but took black text
+    /// on a button and looked pale pink (RetroTerm, 2026-12-03). The button has its own fill instead.
+    /// </remarks>
+    public const string Danger = "UiDangerBrush";
+
+    /// <summary>
+    /// Text on a danger button: always white.
+    /// </summary>
+    public const string OnDanger = "UiOnDangerBrush";
+
+    /// <summary>
     /// The background behind a terminal or a machine screen.
     /// </summary>
     public const string Screen = "UiScreenBrush";
@@ -153,7 +167,7 @@ public static class ThemeKeys
     {
         Window, Panel, Raised, Line, LineStrong, Accent, AccentHover, AccentPressed, OnAccent, Text, TextSecondary,
         TextMuted, Dim, Selected, Hover, SidePanel, SidePanelLine, Warning, WarningBackground, Success,
-        SuccessBackground, Fault, FaultBackground, FaultText, OnFault, Screen,
+        SuccessBackground, Fault, FaultBackground, FaultText, OnFault, Danger, OnDanger, Screen,
         "UiItemBlueBrush", "UiItemBlueTileBrush",
         "UiItemTealBrush", "UiItemTealTileBrush",
         "UiItemIndigoBrush", "UiItemIndigoTileBrush",

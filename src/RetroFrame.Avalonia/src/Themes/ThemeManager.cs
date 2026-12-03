@@ -404,6 +404,8 @@ public sealed class ThemeManager
         Add(rd, ThemeKeys.FaultBackground, p.FaultBackground);
         Add(rd, ThemeKeys.FaultText, p.FaultText);
         rd[ThemeKeys.OnFault] = new SolidColorBrush(Contrast.TextOn(fault));
+        rd[ThemeKeys.Danger] = new SolidColorBrush(Contrast.DarkenForWhiteText(fault));
+        rd[ThemeKeys.OnDanger] = new SolidColorBrush(Colors.White);
         Add(rd, ThemeKeys.Screen, p.Screen.Length != 0 ? p.Screen : "#0C0E10");
 
         // Item colours: the icon's colour, and the same at about 15% for the tile behind it.

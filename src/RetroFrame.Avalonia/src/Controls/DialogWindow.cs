@@ -91,6 +91,20 @@ public sealed class DialogWindow : Window
             words.Children.Add(box);
         }
 
+        if (request.Code != null)
+        {
+            SelectableTextBlock code = new SelectableTextBlock
+            {
+                Text = request.Code,
+                FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"),
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+            };
+            Border codeBox = new Border { Child = code, Name = "DialogCode", Margin = new Thickness(0, 6, 0, 0) };
+            codeBox.Classes.Add("dialog-list");
+            words.Children.Add(codeBox);
+        }
+
         if (request.Input != null)
         {
             _input = new TextBox { Text = request.Input, Name = "DialogInput", Margin = new Thickness(0, 6, 0, 0) };
@@ -111,6 +125,22 @@ public sealed class DialogWindow : Window
         {
             Button cancel = MakeButton(request.Cancel, request.Buttons.Count == 0, false);
             cancel.IsCancel = true;
+        }
+
+        // Another button than the main action may take Enter, as the safe choice; a name that matches no button is a
+        // mistake in the app and fails at once rather than leaving Enter doing nothing.
+        if (request.EnterButton != null)
+        {
+            bool found = false;
+            for (int i = 0; i < _buttons.Count; i++)
+            {
+                bool enter = string.Equals((string)_buttons[i].Content!, request.EnterButton, StringComparison.OrdinalIgnoreCase);
+                _buttons[i].IsDefault = enter;
+                found |= enter;
+            }
+
+            if (!found)
+                throw new ArgumentException("No button reads \"" + request.EnterButton + "\".", nameof(request));
         }
 
         Border bottom = new Border { Child = row };

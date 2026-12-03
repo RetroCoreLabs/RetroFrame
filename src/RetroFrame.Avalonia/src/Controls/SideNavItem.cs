@@ -106,8 +106,21 @@ public sealed class SideNavItem : Button
     public static readonly StyledProperty<ICommand?> StartAnotherCommandProperty =
         AvaloniaProperty.Register<SideNavItem, ICommand?>(nameof(StartAnotherCommand));
 
+    /// <summary>
+    /// Defines the <see cref="StartAnotherText"/> property.
+    /// </summary>
+    public static readonly StyledProperty<string> StartAnotherTextProperty =
+        AvaloniaProperty.Register<SideNavItem, string>(nameof(StartAnotherText), "Start another");
+
+    /// <summary>
+    /// Defines the <see cref="EditSettingsCommand"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ICommand?> EditSettingsCommandProperty =
+        AvaloniaProperty.Register<SideNavItem, ICommand?>(nameof(EditSettingsCommand));
+
     private readonly Border _indent;
     private MenuItem? _startAnother;
+    private MenuItem? _editSettings;
     private bool _ownMenu;
     private bool _placing;
     private readonly TextBlock _note;
@@ -240,6 +253,26 @@ public sealed class SideNavItem : Button
     }
 
     /// <summary>
+    /// Gets or sets the words of the <see cref="StartAnotherCommand"/> entry, named per app (RetroTerm: "Connect").
+    /// </summary>
+    public string StartAnotherText
+    {
+        get => GetValue(StartAnotherTextProperty);
+        set => SetValue(StartAnotherTextProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets what the row menu's entry "Edit settings..." does; null, the default, shows no such entry. Set it
+    /// where the thing has settings. It comes after the start entry; its parameter is
+    /// <see cref="Button.CommandParameter"/>.
+    /// </summary>
+    public ICommand? EditSettingsCommand
+    {
+        get => GetValue(EditSettingsCommandProperty);
+        set => SetValue(EditSettingsCommandProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets the kind of thing this entry is, which gives its colour and icon.
     /// </summary>
     public ItemKind Kind
@@ -348,61 +381,70 @@ public sealed class SideNavItem : Button
         {
             Classes.Set("chosen", IsSelected);
         }
-        else if (change.Property == StartAnotherCommandProperty || change.Property == CommandParameterProperty)
+        else if (change.Property == StartAnotherCommandProperty || change.Property == StartAnotherTextProperty
+            || change.Property == EditSettingsCommandProperty || change.Property == CommandParameterProperty)
         {
-            PlaceStartAnother();
+            PlaceEntries();
         }
         else if (change.Property == ContextMenuProperty && !_placing)
         {
             // The app gave the row its own menu: the entry moves into it.
             _ownMenu = false;
             _startAnother = null;
-            PlaceStartAnother();
+            _editSettings = null;
+            PlaceEntries();
         }
     }
 
-    // Puts "Start another" first in the row's menu while there is a command for it, and takes it out when there is not.
-    private void PlaceStartAnother()
+    // Puts the row's own entries first in its menu, the start entry then "Edit settings...", while there is a command
+    // for each, and takes them out when there is not; a menu made only for them goes too.
+    private void PlaceEntries()
     {
         _placing = true;
         try
         {
-            ICommand? another = StartAnotherCommand;
-            ContextMenu? menu = ContextMenu;
-            if (another == null)
+            bool any = StartAnotherCommand != null || EditSettingsCommand != null;
+            if (any && ContextMenu == null)
             {
-                if (_startAnother != null && menu != null)
-                    menu.Items.Remove(_startAnother);
-                _startAnother = null;
-                if (_ownMenu)
-                {
-                    ContextMenu = null;
-                    _ownMenu = false;
-                }
-
-                return;
-            }
-
-            if (menu == null)
-            {
-                menu = new ContextMenu();
-                ContextMenu = menu;
+                ContextMenu = new ContextMenu();
                 _ownMenu = true;
             }
 
-            if (_startAnother == null)
+            ContextMenu? menu = ContextMenu;
+            _startAnother = Place(menu, _startAnother, StartAnotherCommand, "StartAnother", StartAnotherText, 0);
+            _editSettings = Place(menu, _editSettings, EditSettingsCommand, "EditSettings", "Edit settings...", _startAnother != null ? 1 : 0);
+            if (!any && _ownMenu)
             {
-                _startAnother = new MenuItem { Header = "Start another", Name = "StartAnother" };
-                menu.Items.Insert(0, _startAnother);
+                ContextMenu = null;
+                _ownMenu = false;
             }
-
-            _startAnother.Command = another;
-            _startAnother.CommandParameter = CommandParameter;
         }
         finally
         {
             _placing = false;
         }
+    }
+
+    // One entry: made and put at its place when there is a command, taken out when there is none.
+    private MenuItem? Place(ContextMenu? menu, MenuItem? item, ICommand? command, string name, string header, int index)
+    {
+        if (command == null)
+        {
+            if (item != null && menu != null)
+                menu.Items.Remove(item);
+            return null;
+        }
+
+        if (item == null)
+        {
+            item = new MenuItem { Name = name };
+            menu!.Items.Insert(index, item);
+        }
+
+        item.Header = header;
+        item.Command = command;
+        item.CommandParameter = CommandParameter;
+        return item;
     }
 
     private bool Start()

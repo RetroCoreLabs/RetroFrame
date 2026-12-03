@@ -246,6 +246,14 @@ public class SideMenuTests
             entry!.Command!.Execute(entry.CommandParameter);
             Assert.That(another.Times, Is.EqualTo(1));
             Assert.That(another.Parameter, Is.EqualTo("bbc"));
+            row.StartAnotherText = "Connect";
+            Assert.That(entry.Header, Is.EqualTo("Connect"), "Named per app");
+            row.EditSettingsCommand = another;
+            MenuItem? settings = Entry(row.ContextMenu!, "EditSettings");
+            Assert.That(settings!.Header, Is.EqualTo("Edit settings..."));
+            Assert.That(row.ContextMenu!.Items.IndexOf(settings), Is.EqualTo(1), "After the start entry");
+            row.EditSettingsCommand = null;
+            Assert.That(Entry(row.ContextMenu!, "EditSettings"), Is.Null);
             row.StartAnotherCommand = null;
             Assert.That(Entry(row.ContextMenu!, "StartAnother"), Is.Null, "Off again");
             Assert.That(row.ContextMenu!.Items.Count, Is.EqualTo(1), "The app's own entries stay");

@@ -59,6 +59,29 @@ public static class Contrast
         return Ratio(background, Colors.Black) >= Ratio(background, Colors.White) ? Colors.Black : Colors.White;
     }
 
+    /// <summary>
+    /// Darkens a colour, keeping its hue, until white text on it reaches <see cref="MinimumForText"/>.
+    /// </summary>
+    /// <param name="colour">
+    /// The colour, such as a theme's fault red.
+    /// </param>
+    /// <returns>
+    /// The colour itself when white text already reads on it, else the first darker step where it does.
+    /// </returns>
+    public static Color DarkenForWhiteText(Color colour)
+    {
+        // Each step scales the three channels down by the same amount, so the hue stays and only the light changes.
+        for (int step = 0; step <= 100; step++)
+        {
+            double scale = 1.0 - (step / 100.0);
+            Color c = Color.FromArgb(colour.A, (byte)Math.Round(colour.R * scale), (byte)Math.Round(colour.G * scale), (byte)Math.Round(colour.B * scale));
+            if (Ratio(c, Colors.White) >= MinimumForText)
+                return c;
+        }
+
+        return Colors.Black;
+    }
+
     // Relative luminance: each sRGB channel is turned back into light level, then weighted by how bright the eye
     // sees it (WCAG 2 definition).
     private static double Luminance(Color c)

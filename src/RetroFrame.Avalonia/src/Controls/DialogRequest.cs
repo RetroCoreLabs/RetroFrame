@@ -51,6 +51,19 @@ public sealed class DialogRequest
     public string? Cancel { get; set; } = "Cancel";
 
     /// <summary>
+    /// Gets or sets a block of fixed-width text shown in a box under the sentence, such as an SSH host key's
+    /// fingerprint; null for none. It can be selected and copied.
+    /// </summary>
+    public string? Code { get; set; }
+
+    /// <summary>
+    /// Gets or sets the words of the button Enter presses; null is the main action (the first button). Set it to the
+    /// way out, or another safe button, where the main action must not happen by accident (RetroTerm: replacing a
+    /// file, starting OPCOM, an unknown SSH host key).
+    /// </summary>
+    public string? EnterButton { get; set; }
+
+    /// <summary>
     /// Gets or sets the text a text box starts with, for a question that asks for a name; null shows no text box. The
     /// text starts selected, and the main button waits until something is typed.
     /// </summary>
