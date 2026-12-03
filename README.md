@@ -20,10 +20,12 @@ The rules it follows are the UI style guide in the
 - **Frame parts** (`RetroFrame.Avalonia.Controls`): `AppFrame` (title row, side panel, work area, bottom row),
   `PageTabs`, `SideMenu` (filter, grouping, rows, description), `SettingsTab` (sections, Appearance, About, Save and
   Cancel), `ThemePickerButton` and `ThemeChoices`, item tiles and icons, `WindowPlacement`.
+- **Blocking windows** (`Dialogs`): errors, confirmations, questions and the questions asked on closing, one look for
+  every app; `Dialogs.Open` lets an app's MCP server read them and press a button by its words.
 - **Contrast** (`RetroFrame.Avalonia.Themes.Contrast`): the contrast calculation the tests check every theme
   with.
 
-The dialog helper and the UI command layer for the in-app MCP servers come next.
+The UI command layer for the in-app MCP servers comes next.
 
 ## Using it
 

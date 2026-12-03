@@ -228,6 +228,30 @@ public static class LineIcons
         "M4,6 L8,10 L12,6";
 
     /// <summary>
+    /// A triangle with an exclamation mark: a question that needs care, or a stop.
+    /// </summary>
+    public const string WarningSign =
+        "M8,1.8 L15,14 L1,14 Z M8,6 L8,9.5 M8,11.8 L8,11.9";
+
+    /// <summary>
+    /// A circle with a cross: something failed.
+    /// </summary>
+    public const string ErrorSign =
+        "M1.5,8 A6.5,6.5 0 1 1 14.5,8 A6.5,6.5 0 1 1 1.5,8 Z M5.5,5.5 L10.5,10.5 M10.5,5.5 L5.5,10.5";
+
+    /// <summary>
+    /// A bin: delete.
+    /// </summary>
+    public const string Bin =
+        "M2,4 L14,4 M6,4 L6,2 L10,2 L10,4 M3.5,4 L4.5,14.5 L11.5,14.5 L12.5,4 M6.5,7 L6.5,12 M9.5,7 L9.5,12";
+
+    /// <summary>
+    /// A circle with an i: for your information.
+    /// </summary>
+    public const string InfoSign =
+        "M1.5,8 A6.5,6.5 0 1 1 14.5,8 A6.5,6.5 0 1 1 1.5,8 Z M8,7.2 L8,11.5 M8,4.6 L8,4.7";
+
+    /// <summary>
     /// Two arrows to the left: make the side panel a strip.
     /// </summary>
     public const string ChevronsLeft =

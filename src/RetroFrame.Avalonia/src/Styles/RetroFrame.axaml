@@ -438,6 +438,24 @@
   <Style Selector="Path.line-icon">
     <Setter Property="Stroke" Value="{DynamicResource UiTextBrush}"/>
   </Style>
+  <Style Selector="Path.line-icon.warning-icon">
+    <Setter Property="Stroke" Value="{DynamicResource UiWarningBrush}"/>
+  </Style>
+  <Style Selector="Path.line-icon.fault-icon">
+    <Setter Property="Stroke" Value="{DynamicResource UiFaultBrush}"/>
+  </Style>
+  <!-- A blocking window of the dialog helper (Dialogs): the boxed list of the things it names. -->
+  <Style Selector="Border.dialog-list">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Padding" Value="10,6"/>
+  </Style>
+  <Style Selector="Border.dialog-buttons">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,1,0,0"/>
+  </Style>
   <Style Selector="Path.line-icon.accent-icon">
     <Setter Property="Stroke" Value="{DynamicResource UiAccentBrush}"/>
   </Style>
