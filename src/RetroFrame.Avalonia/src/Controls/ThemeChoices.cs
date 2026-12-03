@@ -32,6 +32,11 @@ public sealed class ThemeChoices : UserControl
     private readonly Border _darkBadge;
     private readonly List<ThemeRow> _rows = new List<ThemeRow>();
 
+    private readonly Grid _columns;
+    private readonly Control _light;
+    private readonly Control _dark;
+    private bool _stacked;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ThemeChoices"/> class.
     /// </summary>
@@ -48,12 +53,15 @@ public sealed class ThemeChoices : UserControl
 
         _lightBadge = Badge();
         _darkBadge = Badge();
-        Grid columns = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,*") };
-        Control light = Column("Light theme", _lightBadge, true);
-        Control dark = Column("Dark theme", _darkBadge, false);
-        Grid.SetColumn(dark, 2);
-        columns.Children.Add(light);
-        columns.Children.Add(dark);
+        _columns = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,*"), RowDefinitions = new RowDefinitions("Auto,Auto") };
+        _light = Column("Light theme", _lightBadge, true);
+        _light.Name = "LightThemes";
+        _dark = Column("Dark theme", _darkBadge, false);
+        _dark.Name = "DarkThemes";
+        Grid columns = _columns;
+        columns.Children.Add(_light);
+        columns.Children.Add(_dark);
+        Stack(false);
 
         Border line = new Border { Height = 1 };
         line.Classes.Add("divider");
@@ -69,6 +77,38 @@ public sealed class ThemeChoices : UserControl
         // was never taken off again, so a picker that was built but never shown kept its whole window alive (found by
         // RetroCore's test that a closed main window is released). OnAttachedToVisualTree subscribes.
         Show();
+    }
+
+
+    /// <summary>
+    /// The width the two theme columns need side by side (two of 192 and the 12 between); below it they stack.
+    /// </summary>
+    public const double SideBySideWidth = 396;
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The two theme columns stand side by side when they fit, and one under the other when they do not (RetroTerm's
+    /// settings in an 800-wide window cut the dark column off, its B44).
+    /// </remarks>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // The columns share the width and squeeze their names rather than say they do not fit, so the width they were
+        // drawn for decides, not what they report.
+        Stack(availableSize.Width < SideBySideWidth);
+        return base.MeasureOverride(availableSize);
+    }
+
+    // Side by side, or the dark column under the light one.
+    private void Stack(bool under)
+    {
+        if (_stacked == under && Grid.GetColumn(_dark) == (under ? 0 : 2))
+            return;
+        _stacked = under;
+        Grid.SetColumn(_dark, under ? 0 : 2);
+        Grid.SetRow(_dark, under ? 1 : 0);
+        Grid.SetColumnSpan(_light, under ? 3 : 1);
+        Grid.SetColumnSpan(_dark, under ? 3 : 1);
+        _dark.Margin = under ? new Thickness(0, 12, 0, 0) : default;
     }
 
     /// <summary>

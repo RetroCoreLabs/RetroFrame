@@ -154,6 +154,21 @@ public class SettingsTabTests
             Border card = Named<TextBlock>(window, "SettingsTitle").FindAncestorOfType<Border>()!;
             double gap = card.TranslatePoint(default, window)!.Value.X - list.TranslatePoint(new Point(list.Bounds.Width, 0), window)!.Value.X;
             Assert.That(gap, Is.EqualTo(16).Within(0.5));
+            Control light = Named<Control>(window, "LightThemes");
+            Control dark = Named<Control>(window, "DarkThemes");
+            Assert.That(dark.TranslatePoint(default, window)!.Value.X, Is.GreaterThan(light.TranslatePoint(default, window)!.Value.X), "Wide: side by side");
+
+            // RetroTerm's B44: in its 800-wide window (with its own side panel) the card had about 250 and the dark column
+            // went past the card's right edge. This frame has no side panel, so 640 gives the card that little room.
+            window.Width = 640;
+            Dispatcher.UIThread.RunJobs();
+            Point lightAt = light.TranslatePoint(default, window)!.Value;
+            Point darkAt = dark.TranslatePoint(default, window)!.Value;
+            Assert.That(darkAt.X, Is.EqualTo(lightAt.X).Within(0.5), "Narrow: one under the other");
+            Assert.That(darkAt.Y, Is.GreaterThan(lightAt.Y));
+            double cardRight = card.TranslatePoint(new Point(card.Bounds.Width, 0), window)!.Value.X;
+            Assert.That(darkAt.X + dark.Bounds.Width, Is.LessThanOrEqualTo(cardRight), "Nothing cut off");
+            Save(window, "settings-narrow");
         }
         finally
         {

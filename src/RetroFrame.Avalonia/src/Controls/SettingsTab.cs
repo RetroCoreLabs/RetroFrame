@@ -128,7 +128,7 @@ public sealed class SettingsTab : UserControl
         TextBlock note = new TextBlock { Text = "The theme and the icons change at once and are remembered." };
         note.Classes.Add("help");
         StackPanel appearance = new StackPanel { Spacing = 12 };
-        _choices = new ThemeChoices { Width = 396, HorizontalAlignment = HorizontalAlignment.Left };
+        _choices = new ThemeChoices { MaxWidth = ThemeChoices.SideBySideWidth, HorizontalAlignment = HorizontalAlignment.Stretch };
         appearance.Children.Add(_choices);
         _icons = new ColouredIconsCheckBox();
         appearance.Children.Add(_icons);
