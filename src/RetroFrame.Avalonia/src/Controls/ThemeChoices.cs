@@ -46,7 +46,9 @@ public sealed class ThemeChoices : UserControl
         _darkMode = ModeButton(LineIcons.Moon, "Dark", "ModeDark", ThemeMode.Dark);
         _followMode = ModeButton(LineIcons.Monitor, "Follow Windows", "ModeFollow", ThemeMode.FollowWindows);
 
-        StackPanel modes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        // Wraps, so in the smallest settings window the last button goes to a new line instead of being cut off
+        // (RetroTerm at 640 by 420, its B45).
+        WrapPanel modes = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 8 };
         modes.Children.Add(_lightMode);
         modes.Children.Add(_darkMode);
         modes.Children.Add(_followMode);

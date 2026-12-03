@@ -169,6 +169,14 @@ public class SettingsTabTests
             double cardRight = card.TranslatePoint(new Point(card.Bounds.Width, 0), window)!.Value.X;
             Assert.That(darkAt.X + dark.Bounds.Width, Is.LessThanOrEqualTo(cardRight), "Nothing cut off");
             Save(window, "settings-narrow");
+
+            // RetroTerm's B45: with about 108 for the card's content the third mode button was cut off.
+            window.Width = 340;
+            Dispatcher.UIThread.RunJobs();
+            cardRight = card.TranslatePoint(new Point(card.Bounds.Width, 0), window)!.Value.X;
+            Button follow = Named<Button>(window, "ModeFollow");
+            Assert.That(follow.TranslatePoint(new Point(follow.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "The mode buttons wrap");
+            Save(window, "settings-smallest");
         }
         finally
         {
