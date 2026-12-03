@@ -620,7 +620,7 @@
   <Style Selector="StackPanel.page-tab.chosen">
     <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
   </Style>
-  <Style Selector="Button.tab-title, Button.tab-close">
+  <Style Selector="Button.tab-title">
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderThickness" Value="0,0,0,2"/>
     <Setter Property="BorderBrush" Value="Transparent"/>
@@ -634,16 +634,45 @@
     <Setter Property="Padding" Value="12,0,8,0"/>
     <Setter Property="MinWidth" Value="0"/>
   </Style>
-  <Style Selector="Button.tab-close">
-    <Setter Property="Padding" Value="4,0,8,0"/>
+  <!-- An icon-only button (PopOutButton, TabCloseButton): a line icon 16 in a 24 square, transparent until hovered. -->
+  <Style Selector="Button.icon-button">
+    <Setter Property="Width" Value="24"/>
+    <Setter Property="Height" Value="24"/>
     <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
   </Style>
-  <Style Selector="StackPanel.page-tab.chosen > Button">
+  <Style Selector="Button.icon-button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+  <!-- The tab close button: round hover fill; shown on the active tab, on others while hovered, its space kept. -->
+  <Style Selector="Button.tab-close">
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="Margin" Value="0,0,6,0"/>
+    <Setter Property="Opacity" Value="0"/>
+    <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
+  <Style Selector=":is(Panel).tab-host.chosen > Button.tab-close, :is(Panel).tab-host:pointerover > Button.tab-close">
+    <Setter Property="Opacity" Value="1"/>
+    <Setter Property="IsHitTestVisible" Value="True"/>
+  </Style>
+  <Style Selector="StackPanel.page-tab.chosen > Button.tab-title">
     <Setter Property="BorderBrush" Value="{DynamicResource UiAccentBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
   </Style>
-  <Style Selector="Button.tab-title:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.tab-close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <!-- The hover fill covers the whole tab, its close button included. -->
+  <Style Selector="StackPanel.page-tab:pointerover">
     <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+  <Style Selector="Button.tab-title:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
   </Style>
 </Styles>

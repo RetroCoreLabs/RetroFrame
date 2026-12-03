@@ -228,6 +228,18 @@ public static class LineIcons
         "M4,6 L8,10 L12,6";
 
     /// <summary>
+    /// An arrow leaving a box up to the right: open in its own window.
+    /// </summary>
+    public const string PopOut =
+        "M7,2.5 L2.5,2.5 L2.5,13.5 L13.5,13.5 L13.5,9 M9.5,2.5 L13.5,2.5 L13.5,6.5 M13.5,2.5 L7.5,8.5";
+
+    /// <summary>
+    /// An arrow going into a box down to the left: back to the main window.
+    /// </summary>
+    public const string PutBack =
+        "M7,2.5 L2.5,2.5 L2.5,13.5 L13.5,13.5 L13.5,9 M13.5,2.5 L7.5,8.5 M7.5,4.5 L7.5,8.5 L11.5,8.5";
+
+    /// <summary>
     /// A triangle with an exclamation mark: a question that needs care, or a stop.
     /// </summary>
     public const string WarningSign =

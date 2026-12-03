@@ -6,6 +6,7 @@
 //
 
 using System.IO;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -37,6 +38,99 @@ public class PageTabsTests
         tabs.MayClose = null;
         Assert.That(tabs.Close("a"), Is.True);
         Assert.That(tabs.PageMargin, Is.EqualTo(new global::Avalonia.Thickness(12)));
+    }
+
+    /// <summary>
+    /// The close button is a 24 square with a round hover, "Close (Ctrl+W)"; it shows on the active tab and on a
+    /// hovered one, and keeps its space when hidden so the tab does not change width.
+    /// </summary>
+    [AvaloniaTest]
+    public void CloseButton_SquareRoundAndOnlyWhereItBelongs()
+    {
+        PageTabs tabs = new PageTabs();
+        Window window = new Window { Width = 700, Height = 300, Content = tabs };
+        window.Show();
+        try
+        {
+            tabs.Open("TNFS", "TNFS Monitor", new TextBlock());
+            tabs.Open("Users", "Users and Groups", new TextBlock());
+            Dispatcher.UIThread.RunJobs();
+            TabCloseButton active = Find<TabCloseButton>(window, "TabClose_Users");
+            TabCloseButton other = Find<TabCloseButton>(window, "TabClose_TNFS");
+            Assert.That(active.Bounds.Width, Is.EqualTo(24));
+            Assert.That(active.Bounds.Height, Is.EqualTo(24));
+            Assert.That(active.CornerRadius.TopLeft, Is.EqualTo(12), "Round");
+            Assert.That(ToolTip.GetTip(active), Is.EqualTo("Close (Ctrl+W)"));
+            Assert.That(active.Opacity, Is.EqualTo(1), "Shown on the active tab");
+            Assert.That(other.Opacity, Is.EqualTo(0), "Hidden on another tab");
+            Assert.That(other.IsHitTestVisible, Is.False, "And not clickable");
+            Assert.That(other.Bounds.Width, Is.EqualTo(24), "Its space is kept");
+
+            Control otherTab = Find<Control>(window, "Tab_TNFS");
+            double width = otherTab.Bounds.Width;
+            global::Avalonia.Point middle = otherTab.TranslatePoint(new global::Avalonia.Point(otherTab.Bounds.Width / 2, otherTab.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(middle);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(other.Opacity, Is.EqualTo(1), "Shown while its tab is hovered");
+            Assert.That(otherTab.Bounds.Width, Is.EqualTo(width), "The tab keeps its width");
+            Save(window, "tabs-close");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The pop-out button: an icon only, 24 square, its icon and tooltip turn when the thing is in its own window.
+    /// </summary>
+    [AvaloniaTest]
+    public void PopOutButton_IconAndTips()
+    {
+        PopOutButton button = new PopOutButton();
+        Window window = new Window { Width = 200, Height = 100, Content = button };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(button.Bounds.Width, Is.EqualTo(24));
+            Assert.That(button.Bounds.Height, Is.EqualTo(24));
+            Assert.That(button.Content, Is.InstanceOf<global::Avalonia.Controls.Shapes.Path>(), "An icon, no text");
+            Assert.That(ToolTip.GetTip(button), Is.EqualTo("Open in own window"));
+            Assert.That(button.IconData, Is.EqualTo(LineIcons.PopOut));
+            object before = button.Content!;
+            button.IsInOwnWindow = true;
+            Assert.That(ToolTip.GetTip(button), Is.EqualTo("Back to main window"));
+            Assert.That(button.IconData, Is.EqualTo(LineIcons.PutBack), "The arrow turns");
+            Assert.That(button.Content, Is.Not.SameAs(before), "The icon drawn is the new one");
+            Save(window, "pop-out-back");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void Save(Window window, string name)
+    {
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "app-frame");
+        Directory.CreateDirectory(folder);
+        window.CaptureRenderedFrame()!.Save(Path.Combine(folder, name + ".png"), PngBitmapEncoderOptions.Default);
+    }
+
+    private static T Find<T>(global::Avalonia.Visual under, string name)
+        where T : Control
+    {
+        System.Collections.Generic.List<global::Avalonia.Visual> all = new System.Collections.Generic.List<global::Avalonia.Visual>(global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(under));
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is T c && c.Name == name)
+                return c;
+        }
+
+        throw new AssertionException("No " + typeof(T).Name + " named " + name);
     }
 
     [AvaloniaTest]

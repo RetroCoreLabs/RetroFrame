@@ -267,6 +267,7 @@ public class PageTabs : UserControl
     {
         StackPanel tab = new StackPanel { Orientation = Orientation.Horizontal, Name = "Tab_" + key };
         tab.Classes.Add("page-tab");
+        tab.Classes.Add("tab-host");
         // A long title is cut with an ellipsis; the full title is the tooltip.
         TextBlock text = new TextBlock { Text = title, MaxWidth = 200, TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis };
         Button pick = new Button { Content = text, Name = "TabTitle_" + key };
@@ -276,10 +277,7 @@ public class PageTabs : UserControl
         tab.Children.Add(pick);
         if (!pinned)
         {
-            Button close = new Button { Content = LineIcons.Make(LineIcons.Close), Name = "TabClose_" + key };
-            close.Classes.Add("tab-close");
-            ToolTip.SetTip(close, "Close (Ctrl+W)");
-            global::Avalonia.Automation.AutomationProperties.SetName(close, "Close " + title);
+            TabCloseButton close = new TabCloseButton { Name = "TabClose_" + key, Title = title };
             close.Click += (_, _) => Close(key);
             tab.Children.Add(close);
         }
