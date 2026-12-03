@@ -165,6 +165,22 @@ public sealed partial class ThemeManager
     }
 
     /// <summary>
+    /// Tells whether a colour may be left empty, so it takes another colour (muted text takes secondary text, an off
+    /// light takes the strong line, the machine screen a fixed near-black).
+    /// </summary>
+    /// <param name="role">
+    /// One of <see cref="ColourRoles"/>.
+    /// </param>
+    /// <returns>
+    /// True when empty is allowed.
+    /// </returns>
+    public static bool MayBeEmpty(string role)
+    {
+        (object owner, PropertyInfo property) = Role(new Palette(), role);
+        return ((string?)property.GetValue(owner) ?? string.Empty).Length == 0;
+    }
+
+    /// <summary>
     /// Reads one colour of any theme.
     /// </summary>
     /// <param name="themeId">
@@ -193,12 +209,12 @@ public sealed partial class ThemeManager
     /// One of <see cref="ColourRoles"/>.
     /// </param>
     /// <param name="colour">
-    /// The colour, such as "#1E1E1E".
+    /// The colour, such as "#1E1E1E"; empty where <see cref="MayBeEmpty"/> allows it.
     /// </param>
     public void SetUserColour(string themeId, string role, string colour)
     {
         ThemeDefinition theme = RequireUser(themeId);
-        if (!Color.TryParse(colour, out _))
+        if (!(colour.Length == 0 && MayBeEmpty(role)) && !Color.TryParse(colour, out _))
             throw new ArgumentException("\"" + colour + "\" is not a colour; write it like #1E1E1E.", nameof(colour));
         (object owner, PropertyInfo property) = Role(theme.Palette, role);
         property.SetValue(owner, colour);

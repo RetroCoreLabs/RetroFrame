@@ -20,6 +20,10 @@ The rules it follows are the UI style guide in the
 - **Frame parts** (`RetroFrame.Avalonia.Controls`): `AppFrame` (title row, side panel, work area, bottom row),
   `PageTabs`, `SideMenu` (filter, grouping, rows, description), `SettingsTab` (sections, Appearance, About, Save and
   Cancel), `ThemePickerButton` and `ThemeChoices`, item tiles and icons, `WindowPlacement`.
+- **App folders** (`AppFolders`): settings and themes under Documents, data, logs and caches under the local
+  application data folder, and a one-time copy from the old roaming folder.
+- **User themes**: the theme manager makes, changes, renames and deletes the user's own themes, one file each;
+  `ThemeEditor` in Settings, Appearance, with the contrast check.
 - **Blocking windows** (`Dialogs`): errors, confirmations, questions and the questions asked on closing, one look for
   every app; `Dialogs.Open` lets an app's MCP server read them and press a button by its words.
 - **Contrast** (`RetroFrame.Avalonia.Themes.Contrast`): the contrast calculation the tests check every theme

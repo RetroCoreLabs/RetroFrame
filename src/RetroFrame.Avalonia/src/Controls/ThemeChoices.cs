@@ -31,6 +31,8 @@ public sealed class ThemeChoices : UserControl
     private readonly Border _lightBadge;
     private readonly Border _darkBadge;
     private readonly List<ThemeRow> _rows = new List<ThemeRow>();
+    private readonly StackPanel _lightList = new StackPanel { Spacing = 2 };
+    private readonly StackPanel _darkList = new StackPanel { Spacing = 2 };
 
     private readonly Grid _columns;
     private readonly Control _light;
@@ -144,6 +146,7 @@ public sealed class ThemeChoices : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         ThemeManager.Instance.Applied -= OnThemeApplied;
+        ThemeManager.Instance.UserThemeChanged -= OnUserThemeChanged;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -153,7 +156,11 @@ public sealed class ThemeChoices : UserControl
         base.OnAttachedToVisualTree(e);
         ThemeManager.Instance.Applied -= OnThemeApplied;
         ThemeManager.Instance.Applied += OnThemeApplied;
-        Show();
+        ThemeManager.Instance.UserThemeChanged -= OnUserThemeChanged;
+        ThemeManager.Instance.UserThemeChanged += OnUserThemeChanged;
+
+        // Themes may have come or gone while it was off screen.
+        OnUserThemeChanged(string.Empty, UserThemeChange.Changed);
     }
 
     private static Border Badge()
@@ -185,7 +192,18 @@ public sealed class ThemeChoices : UserControl
 
         // The rows are buttons: the Up and Down arrows move the focus inside the column (OnPanelKeyDown), Enter or
         // Space presses the focused row, which picks it.
-        StackPanel list = new StackPanel { Spacing = 2 };
+        StackPanel list = lightColumn ? _lightList : _darkList;
+        Fill(list, lightColumn);
+
+        StackPanel column = new StackPanel { Spacing = 8 };
+        column.Children.Add(head);
+        column.Children.Add(list);
+        return column;
+    }
+
+    // The rows of one column, from the theme list as it is now.
+    private void Fill(StackPanel list, bool lightColumn)
+    {
         IReadOnlyList<ThemeDefinition> themes = ThemeManager.Instance.Themes;
         for (int i = 0; i < themes.Count; i++)
         {
@@ -195,11 +213,17 @@ public sealed class ThemeChoices : UserControl
             _rows.Add(row);
             list.Children.Add(row.Button);
         }
+    }
 
-        StackPanel column = new StackPanel { Spacing = 8 };
-        column.Children.Add(head);
-        column.Children.Add(list);
-        return column;
+    // A user theme was made, renamed or deleted: both columns are filled again.
+    private void OnUserThemeChanged(string themeId, UserThemeChange change)
+    {
+        _rows.Clear();
+        _lightList.Children.Clear();
+        _darkList.Children.Clear();
+        Fill(_lightList, true);
+        Fill(_darkList, false);
+        Show();
     }
 
     // Shows the current choice: chosen mode, the selected name in each column, the active column and its check.

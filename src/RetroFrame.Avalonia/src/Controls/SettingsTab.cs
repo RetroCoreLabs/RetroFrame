@@ -18,6 +18,7 @@ using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Metadata;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroFrame.Avalonia.Controls;
 
@@ -100,6 +101,7 @@ public sealed class SettingsTab : UserControl
     private readonly SettingsSection _appearance;
     private readonly SettingsSection _about;
     private readonly ThemeChoices _choices;
+    private readonly ThemeEditor _editor;
     private readonly ColouredIconsCheckBox _icons;
 
     /// <summary>
@@ -134,6 +136,18 @@ public sealed class SettingsTab : UserControl
         appearance.Children.Add(_icons);
         appearance.Children.Add(note);
         appearance.Children.Add(extra);
+
+        // The user's own themes; shown only when the app keeps a themes folder. Picking one to change goes through
+        // the same hook as picking a theme in the lists.
+        _editor = new ThemeEditor();
+        _editor.PickTheme = id =>
+        {
+            if (_choices.PickTheme != null)
+                _choices.PickTheme(id);
+            else
+                ThemeManager.Instance.Apply(id);
+        };
+        appearance.Children.Add(_editor);
         _appearance = new SettingsSection { Title = AppearanceTitle, Content = appearance };
 
         SelectableTextBlock about = new SelectableTextBlock { Name = "SettingsAbout", TextWrapping = TextWrapping.Wrap };
@@ -208,6 +222,11 @@ public sealed class SettingsTab : UserControl
     /// <see cref="ThemeChoices.PickMode"/> to run the app's own commands.
     /// </summary>
     public ThemeChoices ThemeChoices => _choices;
+
+    /// <summary>
+    /// Gets the editor of the user's own themes in Appearance.
+    /// </summary>
+    public ThemeEditor ThemeEditor => _editor;
 
     /// <summary>
     /// Gets the "Coloured icons" box in Appearance; set its <see cref="ColouredIconsCheckBox.PickColouredIcons"/> to

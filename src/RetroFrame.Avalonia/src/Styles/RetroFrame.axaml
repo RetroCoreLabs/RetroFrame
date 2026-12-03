@@ -439,6 +439,16 @@
   <Style Selector="Path.line-icon">
     <Setter Property="Stroke" Value="{DynamicResource UiTextBrush}"/>
   </Style>
+  <!-- The theme editor: a colour's swatch, and a typed colour that is not one. -->
+  <Style Selector="Border.theme-swatch">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineStrongBrush}"/>
+  </Style>
+  <Style Selector="TextBox.error">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiFaultBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.warning-text">
+    <Setter Property="Foreground" Value="{DynamicResource UiWarningBrush}"/>
+  </Style>
   <Style Selector="Path.line-icon.warning-icon">
     <Setter Property="Stroke" Value="{DynamicResource UiWarningBrush}"/>
   </Style>
