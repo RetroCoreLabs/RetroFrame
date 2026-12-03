@@ -137,6 +137,117 @@ public class SideMenuTests
         }
     }
 
+    /// <summary>
+    /// A section that can fold hides its rows and subgroups on a click, in the strip too, and shows them again; the
+    /// filter looks inside folded sections. A section that cannot fold takes no click.
+    /// </summary>
+    [AvaloniaTest]
+    public void Fold_HidesTheRowsUnderASection()
+    {
+        (Window window, AppFrame frame, SideMenu menu) = Open();
+        try
+        {
+            SideNavGroup all = Group(menu, "All machines");
+            Button head = Named<Button>(all, "GroupHead");
+            Assert.That(head.IsHitTestVisible, Is.False, "Cannot fold unless the app says so");
+            all.CanFold = true;
+            Dispatcher.UIThread.RunJobs();
+            head.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(all.IsExpanded, Is.False);
+            Assert.That(Row(menu, "BBC Micro").IsEffectivelyVisible, Is.False);
+            Assert.That(Group(menu, "Acorn").IsEffectivelyVisible, Is.False, "Its subgroups fold too");
+            Assert.That(Row(menu, "Amiga").IsEffectivelyVisible, Is.True, "Another section stays");
+            Save(window, "side-menu-folded");
+
+            menu.FilterText = "bbc";
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Row(menu, "BBC Micro").IsEffectivelyVisible, Is.True, "The filter looks inside");
+            menu.FilterText = string.Empty;
+            frame.SidePanelState = SidePanelState.Narrow;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Row(menu, "BBC Micro").IsEffectivelyVisible, Is.False, "Folded in the strip too");
+            frame.SidePanelState = SidePanelState.Open;
+            all.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Row(menu, "BBC Micro").IsEffectivelyVisible, Is.True);
+            Assert.That(Row(menu, "Switched off").IsEffectivelyVisible, Is.False, "The app's own choice is kept");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// Double click and Enter start a row's thing; a single click is still a click. The note shows open, not in the
+    /// strip. The right-click menu opens from the keyboard.
+    /// </summary>
+    [AvaloniaTest]
+    public void Row_StartNoteAndMenu()
+    {
+        (Window window, AppFrame frame, SideMenu menu) = Open();
+        try
+        {
+            SideNavItem row = Row(menu, "BBC Micro");
+            Counter started = new Counter();
+            Counter clicked = new Counter();
+            row.StartCommand = started;
+            row.Command = clicked;
+            row.CommandParameter = "bbc";
+            row.Note = "NDFS";
+            row.ContextMenu = new ContextMenu { ItemsSource = new[] { new MenuItem { Header = "Start another" } } };
+            Dispatcher.UIThread.RunJobs();
+
+            Point middle = row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseUp(middle, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(clicked.Times, Is.EqualTo(1), "One click is a click");
+            Assert.That(started.Times, Is.EqualTo(0));
+            window.MouseDown(middle, MouseButton.Left);
+            window.MouseUp(middle, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(started.Times, Is.EqualTo(1), "The second click of a double click starts");
+            Assert.That(started.Parameter, Is.EqualTo("bbc"));
+
+            row.Focus();
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(started.Times, Is.EqualTo(2), "Enter starts");
+
+            TextBlock note = WithClass(row, "nav-note");
+            Assert.That(note.Text, Is.EqualTo("NDFS"));
+            Assert.That(note.IsEffectivelyVisible, Is.True);
+
+            row.Focus();
+            window.KeyPressQwerty(PhysicalKey.F10, RawInputModifiers.Shift);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(row.ContextMenu.IsOpen, Is.True, "Shift+F10 opens the row's menu");
+            row.ContextMenu.Close();
+
+            frame.SidePanelState = SidePanelState.Narrow;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(note.IsEffectivelyVisible, Is.False, "No note in the strip");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static TextBlock WithClass(Visual under, string name)
+    {
+        List<Visual> all = new List<Visual>(under.GetVisualDescendants());
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is TextBlock t && t.Classes.Contains(name))
+                return t;
+        }
+
+        throw new AssertionException("No text with class " + name);
+    }
+
     private static (Window Window, AppFrame Frame, SideMenu Menu) Open()
     {
         StackPanel rows = new StackPanel();
@@ -201,6 +312,27 @@ public class SideMenuTests
         }
 
         throw new AssertionException("No " + typeof(T).Name + " named " + name);
+    }
+
+    private sealed class Counter : System.Windows.Input.ICommand
+    {
+        public event System.EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public int Times { get; private set; }
+
+        public object? Parameter { get; private set; }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter)
+        {
+            Times++;
+            Parameter = parameter;
+        }
     }
 
     private static void Save(Window window, string name)

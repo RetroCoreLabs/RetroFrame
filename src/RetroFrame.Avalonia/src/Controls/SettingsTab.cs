@@ -100,6 +100,7 @@ public sealed class SettingsTab : UserControl
     private readonly SettingsSection _appearance;
     private readonly SettingsSection _about;
     private readonly ThemeChoices _choices;
+    private readonly ColouredIconsCheckBox _icons;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsTab"/> class.
@@ -129,7 +130,8 @@ public sealed class SettingsTab : UserControl
         StackPanel appearance = new StackPanel { Spacing = 12 };
         _choices = new ThemeChoices { Width = 396, HorizontalAlignment = HorizontalAlignment.Left };
         appearance.Children.Add(_choices);
-        appearance.Children.Add(new ColouredIconsCheckBox());
+        _icons = new ColouredIconsCheckBox();
+        appearance.Children.Add(_icons);
         appearance.Children.Add(note);
         appearance.Children.Add(extra);
         _appearance = new SettingsSection { Title = AppearanceTitle, Content = appearance };
@@ -206,6 +208,12 @@ public sealed class SettingsTab : UserControl
     /// <see cref="ThemeChoices.PickMode"/> to run the app's own commands.
     /// </summary>
     public ThemeChoices ThemeChoices => _choices;
+
+    /// <summary>
+    /// Gets the "Coloured icons" box in Appearance; set its <see cref="ColouredIconsCheckBox.PickColouredIcons"/> to
+    /// run the app's own command.
+    /// </summary>
+    public ColouredIconsCheckBox ColouredIconsBox => _icons;
 
     /// <summary>
     /// Gets or sets the version information in About, one fact a line.

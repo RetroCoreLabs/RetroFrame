@@ -307,4 +307,58 @@ public static class LineIcons
     /// </summary>
     public const string Gateway =
         "M1.5,13.5 L14.5,13.5 M3,13.5 L3,7.5 A5,5 0 0 1 13,7.5 L13,13.5 M8,1.5 L8,2.5";
+
+    /// <summary>
+    /// A keyboard computer: a wedge with keys (a home computer).
+    /// </summary>
+    public const string HomeComputer =
+        "M1.5,6 L14.5,6 L15,12 L1,12 Z M3.5,8.5 L12.5,8.5 M5,10.3 L11,10.3";
+
+    /// <summary>
+    /// A screen beside a tower case (a personal computer).
+    /// </summary>
+    public const string PersonalComputer =
+        "M1.5,3 L10,3 L10,10 L1.5,10 Z M4,13 L7.5,13 M5.75,10 L5.75,13 M11.5,3 L14.5,3 L14.5,13 L11.5,13 Z M12.5,5 L13.5,5";
+
+    /// <summary>
+    /// A compact all-in-one with its screen at the top (a Mac).
+    /// </summary>
+    public const string CompactMac =
+        "M3.5,1.5 L12.5,1.5 L12.5,14.5 L3.5,14.5 Z M5,3.5 L11,3.5 L11,8.5 L5,8.5 Z M5.5,11.5 L8,11.5";
+
+    /// <summary>
+    /// A wide screen on a flat box (a workstation).
+    /// </summary>
+    public const string Workstation =
+        "M1,2 L15,2 L15,10 L1,10 Z M3,13.5 L13,13.5 L13,15 L3,15 Z M8,10 L8,13.5";
+
+    /// <summary>
+    /// One cabinet with drawers (a minicomputer).
+    /// </summary>
+    public const string Minicomputer =
+        "M4,1.5 L12,1.5 L12,14.5 L4,14.5 Z M4,5 L12,5 M4,8.5 L12,8.5 M6,3.25 L7,3.25 M6,6.75 L7,6.75 M9.5,11.5 L10.5,11.5";
+
+    /// <summary>
+    /// A row of three cabinets (a mainframe).
+    /// </summary>
+    public const string Mainframe =
+        "M1,3 L5,3 L5,14 L1,14 Z M6,3 L10,3 L10,14 L6,14 Z M11,3 L15,3 L15,14 L11,14 Z M2.5,6 L3.5,6 M7.5,6 L8.5,6 M12.5,6 L13.5,6";
+
+    /// <summary>
+    /// A screen with lines of text above its keyboard (a terminal).
+    /// </summary>
+    public const string Terminal =
+        "M3,1.5 L13,1.5 L13,10 L3,10 Z M5,4 L9,4 M5,6 L11,6 M1.5,12.5 L14.5,12.5 L14.5,14.5 L1.5,14.5 Z";
+
+    /// <summary>
+    /// A game pad (a games console).
+    /// </summary>
+    public const string Gamepad =
+        "M4,5 L12,5 A3.5,3.5 0 0 1 12,12 L4,12 A3.5,3.5 0 0 1 4,5 Z M4.5,7.5 L4.5,9.5 M3.5,8.5 L5.5,8.5 M11,8 L11.01,8 M12.5,9.5 L12.51,9.5";
+
+    /// <summary>
+    /// A chip with its legs (any other machine).
+    /// </summary>
+    public const string Chip =
+        "M4,4 L12,4 L12,12 L4,12 Z M6,1.5 L6,4 M10,1.5 L10,4 M6,12 L6,14.5 M10,12 L10,14.5 M1.5,6 L4,6 M1.5,10 L4,10 M12,6 L14.5,6 M12,10 L14.5,10";
 }

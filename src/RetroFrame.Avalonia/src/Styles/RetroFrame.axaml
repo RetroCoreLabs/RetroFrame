@@ -364,6 +364,37 @@
     <Setter Property="Margin" Value="8,12,0,4"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
   </Style>
+  <!-- The caption's button (SideNavGroup): flat; it only takes clicks when the group can fold. -->
+  <Style Selector="Button.nav-group-head">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="CornerRadius" Value="6"/>
+  </Style>
+  <Style Selector="Button.nav-group-head:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow Button.nav-group-head">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="Path.nav-chevron">
+    <Setter Property="Margin" Value="0,8,8,0"/>
+    <Setter Property="RenderTransform" Value="none"/>
+  </Style>
+  <!-- Folded: the arrow points right. -->
+  <Style Selector="Path.nav-chevron.folded">
+    <Setter Property="RenderTransform" Value="rotate(-90deg)"/>
+  </Style>
+  <Style Selector="TextBlock.nav-note">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="TextBlock.nav-note.shown">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+  <Style Selector="Border.side-panel.narrow TextBlock.nav-note">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
   <!-- A group inside a section (the machines of one brand). -->
   <Style Selector="TextBlock.nav-group.sub">
     <Setter Property="FontSize" Value="13"/>

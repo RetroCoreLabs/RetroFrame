@@ -142,6 +142,14 @@ public class SettingsTabTests
             Assert.That(picked, Is.EqualTo("Nord"));
             Assert.That(ThemeManager.Instance.ActiveThemeId, Is.EqualTo("RetroDark"), "The app decides");
 
+            bool? icons = null;
+            bool coloured = ThemeManager.Instance.ColouredIcons;
+            tab.ColouredIconsBox.PickColouredIcons = on => icons = on;
+            tab.ColouredIconsBox.IsChecked = !coloured;
+            Assert.That(icons, Is.EqualTo(!coloured));
+            Assert.That(ThemeManager.Instance.ColouredIcons, Is.EqualTo(coloured), "The app decides");
+            Assert.That(tab.ColouredIconsBox.IsChecked, Is.EqualTo(coloured), "The box shows the setting as it is");
+
             ListBox list = Named<ListBox>(window, "SettingsSections");
             Border card = Named<TextBlock>(window, "SettingsTitle").FindAncestorOfType<Border>()!;
             double gap = card.TranslatePoint(default, window)!.Value.X - list.TranslatePoint(new Point(list.Bounds.Width, 0), window)!.Value.X;

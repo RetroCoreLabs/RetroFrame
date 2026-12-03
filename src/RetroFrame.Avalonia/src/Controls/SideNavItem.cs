@@ -6,10 +6,12 @@
 //
 
 using System;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using RetroFrame.Avalonia.Themes;
 
@@ -86,7 +88,20 @@ public sealed class SideNavItem : Button
     /// </summary>
     public const double IndentStep = 16;
 
+    /// <summary>
+    /// Defines the <see cref="Note"/> property.
+    /// </summary>
+    public static readonly StyledProperty<string> NoteProperty =
+        AvaloniaProperty.Register<SideNavItem, string>(nameof(Note), string.Empty);
+
+    /// <summary>
+    /// Defines the <see cref="StartCommand"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ICommand?> StartCommandProperty =
+        AvaloniaProperty.Register<SideNavItem, ICommand?>(nameof(StartCommand));
+
     private readonly Border _indent;
+    private readonly TextBlock _note;
     private readonly ItemTile _tile;
     private readonly Ellipse _dot;
     private readonly TextBlock _full;
@@ -108,14 +123,19 @@ public sealed class SideNavItem : Button
         _dot = new Ellipse { Margin = new Thickness(8, 0, 0, 0) };
         _dot.Classes.Add("status-dot");
         _dot.Classes.Add("nav-dot");
-        Grid row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto") };
+        Grid row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*,Auto,Auto") };
         row.Classes.Add("nav-row");
         // Empty space before the icon; the strip's style hides it.
         _indent = new Border();
         _indent.Classes.Add("nav-indent");
         Grid.SetColumn(_tile, 1);
         Grid.SetColumn(_full, 2);
-        Grid.SetColumn(_dot, 3);
+        _note = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        _note.Classes.Add("nav-note");
+        _note.Classes.Add("secondary");
+        Grid.SetColumn(_note, 3);
+        Grid.SetColumn(_dot, 4);
+        row.Children.Add(_note);
         row.Children.Add(_indent);
         row.Children.Add(_tile);
         row.Children.Add(_full);
@@ -177,6 +197,26 @@ public sealed class SideNavItem : Button
     }
 
     /// <summary>
+    /// Gets or sets a short text at the right end of the row ("NDFS", "SFTP"); empty shows none. Not in the strip.
+    /// </summary>
+    public string Note
+    {
+        get => GetValue(NoteProperty);
+        set => SetValue(NoteProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets what a double click or Enter does: start the thing, or bring it to the front when it is already
+    /// started (UI style guide section 3). Its parameter is <see cref="Button.CommandParameter"/>. Starting another one
+    /// belongs in the row's <see cref="Control.ContextMenu"/>, which also opens with the menu key and Shift+F10.
+    /// </summary>
+    public ICommand? StartCommand
+    {
+        get => GetValue(StartCommandProperty);
+        set => SetValue(StartCommandProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets the kind of thing this entry is, which gives its colour and icon.
     /// </summary>
     public ItemKind Kind
@@ -217,6 +257,37 @@ public sealed class SideNavItem : Button
     protected override Type StyleKeyOverride => typeof(Button);
 
     /// <inheritdoc/>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        // Enter starts, where there is something to start; otherwise it is a click, as on any button.
+        if (e.Key == global::Avalonia.Input.Key.Enter && e.KeyModifiers == KeyModifiers.None && Start())
+        {
+            e.Handled = true;
+            return;
+        }
+
+        // The menu key and Shift+F10 open the row's menu (section 3): Avalonia did not open it from the keyboard in
+        // the headless tests, so the row does it itself.
+        bool menuKey = e.Key == global::Avalonia.Input.Key.Apps || (e.Key == global::Avalonia.Input.Key.F10 && e.KeyModifiers == KeyModifiers.Shift);
+        if (menuKey && ContextMenu != null)
+        {
+            ContextMenu.Open(this);
+            e.Handled = true;
+            return;
+        }
+
+        base.OnKeyDown(e);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (e.ClickCount == 2 && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && Start())
+            e.Handled = true;
+    }
+
+    /// <inheritdoc/>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -240,6 +311,12 @@ public sealed class SideNavItem : Button
             Classes.Set("has-status", Status != ItemStatus.None);
             ShowTip();
         }
+        else if (change.Property == NoteProperty)
+        {
+            _note.Text = Note;
+            // A class, not IsVisible: a value set here would win over the strip's style that hides it.
+            _note.Classes.Set("shown", Note.Length != 0);
+        }
         else if (change.Property == IndentProperty)
         {
             _indent.Width = Math.Max(0, Indent) * IndentStep;
@@ -248,6 +325,15 @@ public sealed class SideNavItem : Button
         {
             Classes.Set("chosen", IsSelected);
         }
+    }
+
+    private bool Start()
+    {
+        ICommand? start = StartCommand;
+        if (start == null || !start.CanExecute(CommandParameter))
+            return false;
+        start.Execute(CommandParameter);
+        return true;
     }
 
     private void ShowTip()

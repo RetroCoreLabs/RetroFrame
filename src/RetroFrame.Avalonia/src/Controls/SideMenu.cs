@@ -131,6 +131,7 @@ public sealed class SideMenu : UserControl
         Content = root;
         ShowParts();
         ApplyFilter();
+        AddHandler(SideNavGroup.FoldedEvent, OnFolded);
     }
 
     /// <summary>
@@ -270,12 +271,18 @@ public sealed class SideMenu : UserControl
             _hidden[i].Dispose();
         _hidden.Clear();
         _nothing.IsVisible = false;
-        string filter = FilterText?.Trim() ?? string.Empty;
-        if (filter.Length == 0 || _narrow || !ShowFilter || Rows == null)
+        if (Rows == null)
             return;
-
         List<Control> all = new List<Control>();
         Collect(Rows, all);
+        string filter = FilterText?.Trim() ?? string.Empty;
+        if (filter.Length == 0 || _narrow || !ShowFilter)
+        {
+            HideFolded(all);
+            return;
+        }
+
+        // While filtering, folded groups are looked in too: what is typed is what is looked for.
         bool any = false;
 
         // Backwards, so a group knows what is left below it. rest[n] is true when a row that still shows belongs to a
@@ -303,6 +310,38 @@ public sealed class SideMenu : UserControl
         }
 
         _nothing.IsVisible = !any;
+    }
+
+    // The rows of a folded group, up to the next group at the same level or above, subgroups included.
+    private void HideFolded(List<Control> all)
+    {
+        int foldedAt = -1;
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is SideNavGroup group)
+            {
+                int level = group.IsSubgroup ? 1 : 0;
+                if (foldedAt >= 0 && level <= foldedAt)
+                    foldedAt = -1;
+                if (foldedAt >= 0)
+                {
+                    Hide(group);
+                    continue;
+                }
+
+                if (group.IsFolded)
+                    foldedAt = level;
+            }
+            else if (foldedAt >= 0)
+            {
+                Hide(all[i]);
+            }
+        }
+    }
+
+    private void OnFolded(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        ApplyFilter();
     }
 
     // Above the value the app set or bound, which is back as it was when the filter is emptied.

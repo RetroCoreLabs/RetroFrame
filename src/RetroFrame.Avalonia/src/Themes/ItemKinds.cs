@@ -48,6 +48,17 @@ public static class ItemKinds
         ItemKind.Serial => ItemColour.Slate,
         ItemKind.Ibm3270 => ItemColour.Indigo,
         ItemKind.Gateway => ItemColour.Violet,
+        // RetroCore's machine families (Ronny, 2026-12-03): nine icons on seven colours, so the terminal shares the
+        // workstation's teal and "other" shares the minicomputer's slate; the icon tells them apart.
+        ItemKind.HomeComputer => ItemColour.Blue,
+        ItemKind.PersonalComputer => ItemColour.Indigo,
+        ItemKind.Mac => ItemColour.Pink,
+        ItemKind.Workstation => ItemColour.Teal,
+        ItemKind.Minicomputer => ItemColour.Slate,
+        ItemKind.Mainframe => ItemColour.Violet,
+        ItemKind.Terminal => ItemColour.Teal,
+        ItemKind.GamesConsole => ItemColour.Magenta,
+        ItemKind.OtherMachine => ItemColour.Slate,
         _ => ItemColour.None,
     };
 
@@ -79,6 +90,15 @@ public static class ItemKinds
         ItemKind.Serial => LineIcons.SerialPort,
         ItemKind.Ibm3270 => LineIcons.BlockTerminal,
         ItemKind.Gateway => LineIcons.Gateway,
+        ItemKind.HomeComputer => LineIcons.HomeComputer,
+        ItemKind.PersonalComputer => LineIcons.PersonalComputer,
+        ItemKind.Mac => LineIcons.CompactMac,
+        ItemKind.Workstation => LineIcons.Workstation,
+        ItemKind.Minicomputer => LineIcons.Minicomputer,
+        ItemKind.Mainframe => LineIcons.Mainframe,
+        ItemKind.Terminal => LineIcons.Terminal,
+        ItemKind.GamesConsole => LineIcons.Gamepad,
+        ItemKind.OtherMachine => LineIcons.Chip,
         _ => string.Empty,
     };
 }

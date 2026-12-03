@@ -135,6 +135,12 @@ public class ItemColourTests
         // RetroTerm's terminal connections, listed together in its side panel.
         ItemKind[] connections = { ItemKind.Telnet, ItemKind.Ssh, ItemKind.RawTcp, ItemKind.Serial, ItemKind.Ibm3270, ItemKind.Gateway };
         AssertDifferentColours(connections);
+
+        // RetroCore's machine families: seven colours for nine, two pairs share on purpose.
+        ItemKind[] machines = { ItemKind.HomeComputer, ItemKind.PersonalComputer, ItemKind.Mac, ItemKind.Workstation, ItemKind.Minicomputer, ItemKind.Mainframe, ItemKind.GamesConsole };
+        AssertDifferentColours(machines);
+        Assert.That(ItemKinds.Colour(ItemKind.Terminal), Is.EqualTo(ItemKinds.Colour(ItemKind.Workstation)));
+        Assert.That(ItemKinds.Colour(ItemKind.OtherMachine), Is.EqualTo(ItemKinds.Colour(ItemKind.Minicomputer)));
     }
 
     /// <summary>

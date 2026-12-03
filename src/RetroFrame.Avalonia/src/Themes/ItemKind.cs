@@ -104,4 +104,49 @@ public enum ItemKind
     /// A terminal reached through the ND-100 gateway (RetroTerm).
     /// </summary>
     Gateway,
+
+    /// <summary>
+    /// A home computer (BBC Micro, ZX Spectrum, C64) (RetroCore).
+    /// </summary>
+    HomeComputer,
+
+    /// <summary>
+    /// A personal computer (IBM PC/XT, PC/AT) (RetroCore).
+    /// </summary>
+    PersonalComputer,
+
+    /// <summary>
+    /// An Apple Macintosh (RetroCore).
+    /// </summary>
+    Mac,
+
+    /// <summary>
+    /// A workstation (Sun) (RetroCore).
+    /// </summary>
+    Workstation,
+
+    /// <summary>
+    /// A minicomputer (Norsk Data) (RetroCore).
+    /// </summary>
+    Minicomputer,
+
+    /// <summary>
+    /// A mainframe (IBM) (RetroCore).
+    /// </summary>
+    Mainframe,
+
+    /// <summary>
+    /// A terminal (RetroCore).
+    /// </summary>
+    Terminal,
+
+    /// <summary>
+    /// A games console (RetroCore).
+    /// </summary>
+    GamesConsole,
+
+    /// <summary>
+    /// A machine of no other family (RetroCore).
+    /// </summary>
+    OtherMachine,
 }
