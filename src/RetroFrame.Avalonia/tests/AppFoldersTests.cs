@@ -51,15 +51,17 @@ public class AppFoldersTests
         Assert.That(f.Home, Is.EqualTo(home));
         Assert.That(f.State, Is.EqualTo(HomeState.Default));
         Assert.That(f.Settings, Is.EqualTo(Path.Combine(home, "Settings")));
-        Assert.That(f.Themes, Is.EqualTo(Path.Combine(home, "Settings", "Themes")));
+        Assert.That(f.Themes, Is.EqualTo(Path.Combine(home, "Themes")), "In the data root");
         Assert.That(f.Machines, Is.EqualTo(Path.Combine(home, "Machines")));
         Assert.That(f.Exports, Is.EqualTo(Path.Combine(home, "Exports")));
         Assert.That(f.Machine("Sun 3"), Is.EqualTo(Path.Combine(home, "Machines", "Sun 3")), "One folder per machine");
         Assert.Throws<ArgumentException>(() => f.Machine(".."));
         Assert.That(f.Logs, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Logs")));
-        Assert.That(f.Cache, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Cache")));
+        Assert.That(f.Cache, Is.EqualTo(Path.Combine(home, "Cache")), "In the data root");
+        Assert.That(f.Pointer, Is.EqualTo(Path.Combine(home, AppFolders.PointerName)), "The pointer sits in the fixed folder");
         Assert.That(f.Create(), Is.True);
-        Assert.That(Directory.Exists(f.Themes) && Directory.Exists(f.Logs) && Directory.Exists(f.Machines) && Directory.Exists(f.Exports), Is.True);
+        Assert.That(Directory.Exists(f.Themes) && Directory.Exists(f.Logs) && Directory.Exists(f.Exports), Is.True);
+        Assert.That(Directory.Exists(f.Machines), Is.False, "Machine folders are the app's to make");
         Assert.That(File.Exists(Path.Combine(home, AppFolders.MarkerName)), Is.True, "Marked as this app's");
         Assert.Throws<ArgumentException>(() => _ = new AppFolders("a/b", _root, _root, null));
 
@@ -120,7 +122,40 @@ public class AppFoldersTests
 
         gone.UseDefaultHome();
         Assert.That(gone.Home, Is.EqualTo(old));
-        Assert.That(File.Exists(Path.Combine(_root, "Local", "RetroTest", AppFolders.NoteName)), Is.False, "No note for the default");
+        Assert.That(File.Exists(gone.Pointer), Is.False, "No pointer for the default");
+    }
+
+    /// <summary>
+    /// RetroCore's case: the data stays in an existing folder (OneDrive\Documents\RetroCore) with its own layout; the
+    /// pointer in the fixed folder names it, the marker is written into it and nothing else there is touched; the next
+    /// start finds it through the pointer; a pointer left in the hidden folder by an earlier build is moved over.
+    /// </summary>
+    [Test]
+    public void Pointer_TakesOverAnExistingFolder()
+    {
+        string onedrive = Path.Combine(_root, "OneDrive", "Documents", "RetroTest");
+        Directory.CreateDirectory(Path.Combine(onedrive, "Machines", "Sun3", "HardDisks"));
+        File.WriteAllText(Path.Combine(onedrive, "config.json"), "{}");
+        AppFolders f = Folders();
+        Assert.That(f.UseHome(onedrive), Does.Contain("not a RetroTest folder"), "Not without taking it over");
+        Assert.That(f.UseHome(onedrive, takeOver: true), Is.Null);
+        Assert.That(f.Home, Is.EqualTo(onedrive));
+        Assert.That(File.Exists(Path.Combine(onedrive, AppFolders.MarkerName)), Is.True, "Marked");
+        Assert.That(File.ReadAllText(Path.Combine(onedrive, "config.json")), Is.EqualTo("{}"), "Nothing else touched");
+        Assert.That(File.ReadAllText(f.Pointer), Does.Contain("OneDrive"), "The pointer names it");
+        f.Create();
+        Assert.That(Directory.GetDirectories(Path.Combine(onedrive, "Machines")).Length, Is.EqualTo(1), "No machine folders made");
+
+        AppFolders next = Folders();
+        Assert.That(next.Home, Is.EqualTo(onedrive), "The next start follows the pointer");
+        Assert.That(next.Themes, Is.EqualTo(Path.Combine(onedrive, "Themes")));
+
+        File.Delete(next.Pointer);
+        Directory.CreateDirectory(Path.Combine(_root, "Local", "RetroTest"));
+        File.WriteAllText(Path.Combine(_root, "Local", "RetroTest", "home.json"), "{\"home\":\"" + onedrive.Replace("\\", "\\\\") + "\"}");
+        AppFolders early = Folders();
+        Assert.That(early.Home, Is.EqualTo(onedrive), "An earlier build's choice is kept");
+        Assert.That(File.Exists(early.Pointer), Is.True, "and now sits in the fixed folder");
     }
 
     /// <summary>

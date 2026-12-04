@@ -19,7 +19,7 @@ namespace RetroFrame.Avalonia.Controls;
 
 /// <summary>
 /// The Storage page for an app's Settings: every folder the app uses with its size and an Open button, and the button
-/// that moves the whole home folder (UI style guide section 17).
+/// that moves the whole data folder (UI style guide section 17).
 /// </summary>
 /// <remarks>
 /// An app adds it as a section: <c>tab.Sections.Add(new SettingsSection { Title = "Storage", Content = new
@@ -41,21 +41,21 @@ public sealed class StorageSettings : UserControl
     /// The app's folders.
     /// </param>
     /// <param name="pick">
-    /// Asks for the new home folder; null uses the system's folder picker. A test passes its own.
+    /// Asks for the new data folder; null uses the system's folder picker. A test passes its own.
     /// </param>
     public StorageSettings(AppFolders folders, HomeFolderCheck.FolderPicker? pick = null)
     {
         _folders = folders;
         _pick = pick;
         _rows = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), ColumnSpacing = 12, RowSpacing = 8, Name = "StorageRows" };
-        _move = new Button { Content = "Move home folder...", Name = "StorageMove", HorizontalAlignment = HorizontalAlignment.Left };
-        ToolTip.SetTip(_move, "Copy the whole home folder (settings, machines, exports) to another place, such as a bigger drive. The old folder is kept.");
+        _move = new Button { Content = "Move data folder...", Name = "StorageMove", HorizontalAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(_move, "Copy the whole data folder to another place, such as a bigger drive, and point to it there. The old folder is kept.");
         _move.Click += async (_, _) => await AskAndMoveAsync();
         _result = new TextBlock { Name = "StorageResult", TextWrapping = global::Avalonia.Media.TextWrapping.Wrap, IsVisible = false };
 
         TextBlock intro = new TextBlock
         {
-            Text = "Everything you keep is in the home folder; logs and the cache are in a hidden folder on this PC.",
+            Text = "Everything you keep is in the data folder. The file " + folders.Pointer + " says where that is; logs are in a hidden folder on this PC.",
             TextWrapping = global::Avalonia.Media.TextWrapping.Wrap,
         };
         intro.Classes.Add("secondary");
@@ -74,11 +74,11 @@ public sealed class StorageSettings : UserControl
     public AppFolders Folders => _folders;
 
     /// <summary>
-    /// Moves the whole home folder, away from the screen's thread, and shows what happened; the app's named command
+    /// Moves the whole data folder, away from the screen's thread, and shows what happened; the app's named command
     /// and its MCP server call this.
     /// </summary>
     /// <param name="folder">
-    /// The new home folder, a full path.
+    /// The new data folder, a full path.
     /// </param>
     /// <returns>
     /// What happened; null when the move failed part-way (the reason is shown, the old folder stays in use).
@@ -86,7 +86,7 @@ public sealed class StorageSettings : UserControl
     public async Task<MoveResult?> MoveAsync(string folder)
     {
         _move.IsEnabled = false;
-        Show("Copying the home folder to " + folder + " ...", false);
+        Show("Copying the data folder to " + folder + " ...", false);
         try
         {
             MoveResult r = await Task.Run(() => _folders.MoveHome(folder));
@@ -96,7 +96,7 @@ public sealed class StorageSettings : UserControl
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
         {
-            Show("The home folder could not be moved: " + e.Message + " Nothing changed; the old folder is still in use.", true);
+            Show("The data folder could not be moved: " + e.Message + " Nothing changed; the old folder is still in use.", true);
             return null;
         }
         finally
@@ -112,7 +112,7 @@ public sealed class StorageSettings : UserControl
     {
         _rows.Children.Clear();
         _rows.RowDefinitions.Clear();
-        Row("Home folder", _folders.Home);
+        Row("Data folder", _folders.Home);
         Row("Settings", _folders.Settings);
         Row("Machines", _folders.Machines);
         Row("Exports", _folders.Exports);
@@ -150,9 +150,9 @@ public sealed class StorageSettings : UserControl
         return r.Outcome switch
         {
             MoveOutcome.Moved => "Moved to " + r.Home + " (" + SizeText(r.Needed) + "). The old folder is kept; delete it yourself when you are sure.",
-            MoveOutcome.NotEnoughSpace => "Not moved: the home folder takes " + SizeText(r.Needed) + ", and only " + SizeText(r.Free) + " is free at " + folder + ".",
+            MoveOutcome.NotEnoughSpace => "Not moved: the data folder takes " + SizeText(r.Needed) + ", and only " + SizeText(r.Free) + " is free at " + folder + ".",
             MoveOutcome.NotEmpty => "Not moved: " + folder + " already holds files. Choose an empty or a new folder.",
-            _ => "Not moved: the home folder itself is not there.",
+            _ => "Not moved: the data folder itself is not there.",
         };
     }
 
@@ -198,7 +198,7 @@ public sealed class StorageSettings : UserControl
 
     private async Task AskAndMoveAsync()
     {
-        string? folder = _pick != null ? await _pick("Move the home folder to") : await SystemPickAsync();
+        string? folder = _pick != null ? await _pick("Move the data folder to") : await SystemPickAsync();
         if (folder == null)
             return;
 
@@ -213,7 +213,7 @@ public sealed class StorageSettings : UserControl
         TopLevel? top = TopLevel.GetTopLevel(this);
         if (top == null)
             return null;
-        System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageFolder> picked = await top.StorageProvider.OpenFolderPickerAsync(new global::Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Move the home folder to", AllowMultiple = false });
+        System.Collections.Generic.IReadOnlyList<global::Avalonia.Platform.Storage.IStorageFolder> picked = await top.StorageProvider.OpenFolderPickerAsync(new global::Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Move the data folder to", AllowMultiple = false });
         return picked.Count == 0 ? null : global::Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]);
     }
 

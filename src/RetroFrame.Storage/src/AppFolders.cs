@@ -13,22 +13,25 @@ using System.Text.Json;
 namespace RetroFrame.Storage;
 
 /// <summary>
-/// Where every Retro app keeps its files: one home folder the user can see and move, and a hidden folder for logs and
-/// caches (UI style guide section 17).
+/// Where every Retro app keeps its files: one fixed folder per app holding a pointer to the data root, and a hidden
+/// folder for logs (UI style guide section 17).
 /// </summary>
 /// <remarks>
 /// <para><b>Where</b></para>
-/// Places (Ronny, 2026-12-04, after "this is very confusing for the user"):
-///  - the home folder, by default the user\'s folder, then the app\'s name (C:\Users\name\RetroCore: no space, no folder in between, Ronny 2026-12-04): Settings (the app's
-///    own, with Themes), Machines (one folder per machine with ALL of it: its settings and its files) and Exports. Outside OneDrive, visible, and moved
-///    as a whole with <see cref="MoveHome"/>, for example to a big drive.
-///  - the local application data folder, then the app's name: Logs, Cache, and the small note home.json that says
-///    where the home folder is when it was moved. That note never moves and is never synced, so each PC can keep its
-///    home folder on its own drive.
-/// When the note names a folder that is not there (a drive unplugged), <see cref="State"/> is
-/// <see cref="HomeState.Missing"/> and nothing is made: the app says so and offers <see cref="UseHome"/> or
-/// <see cref="UseDefaultHome"/>. The home folder holds a marker file naming the app, so a folder picked by hand can
-/// be checked. The roaming application data folder is no longer used; <see cref="CopyOld"/> brings files over once.
+/// Places (Ronny, 2026-12-04: "config file in home directory MUST point to wherever I want to have the data, and for
+/// now I want it to stay in OneDrive"; written in section 17 the same day):
+///  - the fixed folder, the user's folder then the app's name (C:\Users\name\RetroCore: no space, no folder in
+///    between). It always exists on the PC and holds the pointer file, data-root.json, naming the data root. With no
+///    pointer, the data root is the fixed folder itself. Every app has the same pointer and the same rule.
+///  - the data root, <see cref="Home"/>: EVERYTHING the app keeps, laid out as the app lays it out today; nothing is
+///    moved. RetroCore's is OneDrive\Documents\RetroCore with its config.json, Machines, Cache, Downloads and
+///    Screenshots. The data root also holds the marker retro-home.json naming the app, Exports and Themes.
+///  - the local application data folder, then the app's name: logs and crash.log only.
+/// The layout under Machines belongs to the app's machine classes; this class never invents machine folders. When the
+/// pointer names a folder that is not there (a drive unplugged), <see cref="State"/> is <see cref="HomeState.Missing"/>
+/// and nothing is made: the app says so and offers <see cref="LookAgain"/>, <see cref="UseHome"/> or
+/// <see cref="UseDefaultHome"/>. <see cref="MoveHome"/> copies the data root as a whole and then changes the pointer.
+/// The roaming application data folder is no longer used; <see cref="CopyOld"/> brings files over once.
 /// <para><b>Tests</b></para>
 /// A test gives its own folders to the constructor, so it never touches the real ones.
 /// </remarks>
@@ -40,9 +43,13 @@ public sealed class AppFolders
     public const string MarkerName = "retro-home.json";
 
     /// <summary>
-    /// The note in the local folder that says where a moved home folder is.
+    /// The pointer file in the fixed folder: it names the data root.
     /// </summary>
-    public const string NoteName = "home.json";
+    public const string PointerName = "data-root.json";
+
+    // Where this morning's build (2026-12-04) kept the pointer, in the hidden local folder; read once and moved into
+    // the fixed folder, so a data root already chosen is kept.
+    private const string EarlyNoteName = "home.json";
 
     private readonly FreeSpaceReader _freeSpace;
     private readonly string _defaultHome;
@@ -101,7 +108,7 @@ public sealed class AppFolders
         Data = Path.Combine(localRoot, appName);
         Old = oldRoot != null ? Path.Combine(oldRoot, appName) : null;
         Home = _defaultHome;
-        string? noted = ReadNote();
+        string? noted = ReadPointer();
         if (noted != null)
         {
             Home = noted;
@@ -115,14 +122,20 @@ public sealed class AppFolders
     public string AppName { get; }
 
     /// <summary>
-    /// Gets the home folder: settings, machines and exports.
+    /// Gets the data root: everything the app keeps, where the pointer says; the fixed folder when there is no pointer.
     /// </summary>
     public string Home { get; private set; }
 
     /// <summary>
-    /// Gets where the home folder starts: the user\'s folder, then the app\'s name (C:\Users\name\RetroCore: no space, no folder in between, Ronny 2026-12-04).
+    /// Gets the fixed folder: the user's folder, then the app's name (C:\Users\name\RetroCore). It holds the pointer, and
+    /// is the data root when there is no pointer.
     /// </summary>
     public string DefaultHome => _defaultHome;
+
+    /// <summary>
+    /// Gets the pointer file in the fixed folder.
+    /// </summary>
+    public string Pointer => Path.Combine(_defaultHome, PointerName);
 
     /// <summary>
     /// Gets whether the home folder is where it starts, moved, or missing.
@@ -130,31 +143,31 @@ public sealed class AppFolders
     public HomeState State { get; private set; }
 
     /// <summary>
-    /// Gets the settings folder inside the home folder: the app's own settings. A machine's settings are not here; they
-    /// live in <see cref="Machine"/> with the machine's files (Ronny, 2026-12-04).
+    /// Gets a settings folder inside the data root, for an app that has no layout of its own for its settings. An app
+    /// with its own layout (RetroCore's config.json at the top of its data root) keeps it.
     /// </summary>
     public string Settings => Path.Combine(Home, "Settings");
 
     /// <summary>
-    /// Gets the themes folder inside the settings folder: one file per user theme.
+    /// Gets the themes folder inside the data root: one file per user theme.
     /// </summary>
-    public string Themes => Path.Combine(Settings, "Themes");
+    public string Themes => Path.Combine(Home, "Themes");
 
     /// <summary>
-    /// Gets the machines folder inside the home folder: one folder per machine, holding ALL of that machine's files -
-    /// its settings, ROMs, floppies, hard disks, tapes and the rest - in the folders the machine's own description names.
-    /// Copying or deleting a machine's folder takes everything about it.
+    /// Gets the machines folder inside the data root. What is inside it belongs to the app's machine classes: they name
+    /// each machine's folder and its media folders (Disks, HardDisks, Tapes, SaveStates, ROMs); this class makes none.
     /// </summary>
     public string Machines => Path.Combine(Home, "Machines");
 
     /// <summary>
-    /// Gets the exports folder inside the home folder: where File, Export machine saves and File, Import machine opens
+    /// Gets the exports folder inside the data root: where File, Export machine saves and File, Import machine opens
     /// by default (UI style guide, backup of machines); the file picker can still choose any other place.
     /// </summary>
     public string Exports => Path.Combine(Home, "Exports");
 
     /// <summary>
-    /// Gets the hidden folder: the local application data folder, then the app's name. It never moves.
+    /// Gets the hidden folder: the local application data folder, then the app's name. Logs and crash.log only; it never
+    /// moves.
     /// </summary>
     public string Data { get; }
 
@@ -164,9 +177,9 @@ public sealed class AppFolders
     public string Logs => Path.Combine(Data, "Logs");
 
     /// <summary>
-    /// Gets the cache folder inside the hidden folder; what is in it may be deleted at any time.
+    /// Gets the cache folder inside the data root; what is in it may be deleted at any time.
     /// </summary>
-    public string Cache => Path.Combine(Data, "Cache");
+    public string Cache => Path.Combine(Home, "Cache");
 
     /// <summary>
     /// Gets the folder the app used before (roaming application data, then the app's name); null when there is none.
@@ -192,7 +205,8 @@ public sealed class AppFolders
     }
 
     /// <summary>
-    /// Makes the missing folders and the home folder's marker; does nothing to the home folder while it is missing.
+    /// Makes the fixed folder, the logs folder, and in the data root its marker, Exports and Themes; does nothing to the
+    /// data root while it is missing. Machine folders are the app's to make.
     /// </summary>
     /// <returns>
     /// False when the home folder is missing: the app says so and offers <see cref="UseHome"/> or
@@ -200,13 +214,13 @@ public sealed class AppFolders
     /// </returns>
     public bool Create()
     {
+        Directory.CreateDirectory(_defaultHome);
         Directory.CreateDirectory(Data);
         Directory.CreateDirectory(Logs);
         if (State == HomeState.Missing)
             return false;
-        Directory.CreateDirectory(Settings);
+        Directory.CreateDirectory(Home);
         Directory.CreateDirectory(Themes);
-        Directory.CreateDirectory(Machines);
         Directory.CreateDirectory(Exports);
         string marker = Path.Combine(Home, MarkerName);
         if (!File.Exists(marker))
@@ -235,12 +249,16 @@ public sealed class AppFolders
     /// Points the app at a home folder that is already there, such as one picked by hand after a drive letter changed.
     /// </summary>
     /// <param name="folder">
-    /// The folder, a full path. It must hold this app's marker, or be empty.
+    /// The folder, a full path. It must hold this app's marker, or be empty, unless <paramref name="takeOver"/>.
+    /// </param>
+    /// <param name="takeOver">
+    /// True to take over a folder the app already keeps its data in without a marker (RetroCore's
+    /// Documents\RetroCore): the marker is written into it and nothing else is touched.
     /// </param>
     /// <returns>
     /// Null when it is now in use; otherwise why not, in words for the screen.
     /// </returns>
-    public string? UseHome(string folder)
+    public string? UseHome(string folder, bool takeOver = false)
     {
         if (!Path.IsPathFullyQualified(folder))
             return "The folder must be a full path.";
@@ -253,9 +271,13 @@ public sealed class AppFolders
             if (ReadJson(marker, "app") != AppName)
                 return "The folder " + folder + " belongs to another app.";
         }
-        else if (Directory.GetFileSystemEntries(folder).Length != 0)
+        else if (!takeOver && Directory.GetFileSystemEntries(folder).Length != 0)
         {
             return "The folder " + folder + " is not a " + AppName + " folder and is not empty.";
+        }
+        else if (takeOver)
+        {
+            WriteJson(marker, "app", AppName);
         }
 
         SetHome(folder);
@@ -396,34 +418,47 @@ public sealed class AppFolders
         return new CopyResult(name, CopyOutcome.Copied, to, to, needed, free);
     }
 
-    // Uses a home folder from now on, and writes or removes the note so the next start finds it.
+    // Uses a data root from now on, and writes or removes the pointer so the next start finds it.
     private void SetHome(string folder)
     {
         Home = folder;
-        string note = Path.Combine(Data, NoteName);
+        string pointer = Pointer;
         if (string.Equals(Path.GetFullPath(folder), Path.GetFullPath(_defaultHome), StringComparison.OrdinalIgnoreCase))
         {
-            if (File.Exists(note))
-                File.Delete(note);
+            if (File.Exists(pointer))
+                File.Delete(pointer);
             State = HomeState.Default;
         }
         else
         {
-            Directory.CreateDirectory(Data);
-            WriteJson(note, "home", folder);
+            Directory.CreateDirectory(_defaultHome);
+            WriteJson(pointer, "dataRoot", folder);
             State = HomeState.Moved;
         }
 
         HomeChanged?.Invoke(folder);
     }
 
-    private string? ReadNote()
+    // The pointer in the fixed folder; a pointer left by this morning's build in the hidden folder is moved there once.
+    private string? ReadPointer()
     {
-        string note = Path.Combine(Data, NoteName);
-        if (!File.Exists(note))
+        string pointer = Pointer;
+        if (File.Exists(pointer))
+        {
+            string? root = ReadJson(pointer, "dataRoot");
+            return root != null && Path.IsPathFullyQualified(root) ? root : null;
+        }
+
+        string early = Path.Combine(Data, EarlyNoteName);
+        if (!File.Exists(early))
             return null;
-        string? home = ReadJson(note, "home");
-        return home != null && Path.IsPathFullyQualified(home) ? home : null;
+        string? home = ReadJson(early, "home");
+        if (home == null || !Path.IsPathFullyQualified(home))
+            return null;
+        Directory.CreateDirectory(_defaultHome);
+        WriteJson(pointer, "dataRoot", home);
+        File.Delete(early);
+        return home;
     }
 
     private static string? ReadJson(string file, string name)
@@ -515,7 +550,7 @@ public sealed class AppFolders
 public enum HomeState
 {
     /// <summary>
-    /// Where it starts: the user\'s folder, then the app\'s name (C:\Users\name\RetroCore: no space, no folder in between, Ronny 2026-12-04).
+    /// Where it starts: the user's folder, then the app's name (C:\Users\name\RetroCore: no space, no folder in between, Ronny 2026-12-04).
     /// </summary>
     Default,
 
