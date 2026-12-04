@@ -10,8 +10,9 @@ The rules it follows are the UI style guide in the
 
 ## What is in it
 
-- **Themes** (`RetroFrame.Avalonia.Themes`): every theme the apps offered, plus Retro Dark (the guide's
-  reference palette) and "Follow Windows". One colour per role in the guide (window, panel, line, text,
+- **Themes** (`RetroFrame.Avalonia.Themes`): every theme the apps offered, Retro Dark (the guide's reference
+  palette), thirteen more from the theme lab, and "Follow Windows". Each theme belongs to a group: Retro, Modern,
+  Accessible or Your themes. One colour per role in the guide (window, panel, line, text,
   secondary and muted text, accent, warning, fault, screen), published as `Ui...Brush` resources. Picking
   a theme re-colours every open window at once.
 - **Styles** (`avares://RetroFrame.Avalonia/Styles/RetroFrame.axaml`): the fonts, the five text sizes, buttons
@@ -20,10 +21,19 @@ The rules it follows are the UI style guide in the
 - **Frame parts** (`RetroFrame.Avalonia.Controls`): `AppFrame` (title row, side panel, work area, bottom row),
   `PageTabs`, `SideMenu` (filter, grouping, rows, description), `SettingsTab` (sections, Appearance, About, Save and
   Cancel), `ThemePickerButton` and `ThemeChoices`, item tiles and icons, `WindowPlacement`.
+- **Theme picker** (`ThemePickerButton` in the bottom row, `ThemeChoices` in Settings, Appearance): a Light theme |
+  Dark theme switch that opens on the list in use, and the themes as picture tiles, three per row, in foldable groups
+  with counts. Which groups are folded is remembered. Your themes ends with a dashed "+ New theme" tile; it and
+  "Edit themes..." open the theme editor (through the app's Settings command when the picker is in an `AppFrame`).
 - **App folders** (`AppFolders`, in its own package `RetroFrame.Storage` with no Avalonia): a fixed folder per app
   (`%USERPROFILE%\<app>`) holding a pointer file that names the data root, where everything the app keeps lives in
   its own layout; logs in the hidden local folder; a one-time copy of old files.
-- **Tab strip** (`PageTabs`): the standard tabs for every app, with status dots, overflow, new tab and drag.
+- **Tab strip** (`PageTabs`): the standard tabs for every app: an icon, a title and a detail line per tab, status dots,
+  a right-click menu the app fills, overflow, new tab and drag.
+- **Tab style**: ONE shared setting in Settings, Appearance (`TabLookChoices`), two lines (the default) or card,
+  saved with the theme choice. Every tab strip follows it; apps do not keep their own choice or set the look in code.
+  An app gives it a command of its own (for example `ui.tabs.style`) through `PickTabLook` or the theme manager's
+  `SetTabLook`.
 - **User themes**: the theme manager makes, changes, renames and deletes the user's own themes, one file each;
   `ThemeEditor` in Settings, Appearance, with the contrast check.
 - **Blocking windows** (`Dialogs`): errors, confirmations, questions and the questions asked on closing, one look for
