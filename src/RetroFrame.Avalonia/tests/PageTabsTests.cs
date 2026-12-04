@@ -250,6 +250,21 @@ public class PageTabsTests
             Assert.That(out1, Is.EqualTo("a"));
             Assert.That(tabs.RequestPopOut("Overview"), Is.False, "A pinned tab stays");
 
+            tabs.SetTitle("a", "ND-100 (connected)");
+            Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.False, "No second line until asked");
+            tabs.SetDetail("a", "Connected, 9600 baud");
+            tabs.SetIcon("b", LineIcons.Make(LineIcons.Plus));
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<TextBlock>(window, "TabDetail_a").Text, Is.EqualTo("Connected, 9600 baud"));
+            Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.True);
+            Assert.That(ToolTip.GetTip(Find<Button>(window, "TabTitle_a")), Is.EqualTo("ND-100 (connected)"), "SetTitle changes the tooltip");
+            Assert.That(Find<ContentControl>(window, "TabIcon_b").IsVisible, Is.True);
+            tabs.TabMenuOpening += (k, items) => items.Add(new MenuItem { Header = "Pop out " + k });
+            Find<Control>(window, "Tab_a").RaiseEvent(new ContextRequestedEventArgs());
+            Assert.That(tabs.LastMenu != null && tabs.LastMenu.IsOpen, Is.True, "Right click opens the app's menu");
+            Assert.That(((MenuItem)tabs.LastMenu!.Items[0]!).Header, Is.EqualTo("Pop out a"));
+            tabs.LastMenu.Close();
+
             tabs.Show("a");
             Save(window, "strip-light", themes, "Light");
             Save(window, "strip-dark", themes, "Dark");

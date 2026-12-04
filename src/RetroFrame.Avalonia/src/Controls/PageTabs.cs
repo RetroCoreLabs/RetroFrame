@@ -143,6 +143,23 @@ public class PageTabs : UserControl
     /// </summary>
     public event PopOut? PopOutRequested;
 
+    /// <summary>
+    /// Fills a tab's right-click menu.
+    /// </summary>
+    /// <param name="key">
+    /// The tab that was right-clicked.
+    /// </param>
+    /// <param name="items">
+    /// The menu's items; add MenuItem and Separator controls. A menu left empty is not shown.
+    /// </param>
+    public delegate void TabMenu(string key, ItemCollection items);
+
+    /// <summary>
+    /// Occurs when a tab is right-clicked (or the menu key is pressed on it), so the app can fill its menu, for example
+    /// Pop out, Colour, Close and Close all.
+    /// </summary>
+    public event TabMenu? TabMenuOpening;
+
     private NewTab? _newTabHandlers;
 
     /// <summary>
@@ -255,6 +272,11 @@ public class PageTabs : UserControl
     public int Count => _tabs.Count;
 
     /// <summary>
+    /// Gets the last right-click menu shown on a tab, for a test or an MCP command that answers it; null before any.
+    /// </summary>
+    public ContextMenu? LastMenu { get; private set; }
+
+    /// <summary>
     /// Opens a page as a tab and shows it; when the page is open already, only shows its tab.
     /// </summary>
     /// <param name="key">
@@ -274,7 +296,7 @@ public class PageTabs : UserControl
         int at = IndexOf(key);
         if (at < 0)
         {
-            Entry e = new Entry(key, page, pinned, MakeTab(key, title, pinned, out global::Avalonia.Controls.Shapes.Ellipse dot), dot);
+            Entry e = MakeTab(key, title, page, pinned);
             _tabs.Add(e);
             _row.Children.Add(e.Tab);
         }
@@ -372,6 +394,63 @@ public class PageTabs : UserControl
             return;
         ItemTile.SetDot(_tabs[at].Dot, status);
         _tabs[at].Dot.IsVisible = status != ItemStatus.None;
+    }
+
+    /// <summary>
+    /// Changes a tab's title, for example when a connection opens or closes; the tooltip and the all-tabs list follow.
+    /// </summary>
+    /// <param name="key">
+    /// The tab.
+    /// </param>
+    /// <param name="title">
+    /// The new title.
+    /// </param>
+    public void SetTitle(string key, string title)
+    {
+        int at = IndexOf(key);
+        if (at < 0)
+            return;
+        Entry e = _tabs[at];
+        e.Text.Text = title;
+        ToolTip.SetTip(e.Pick, title);
+        if (e.CloseButton != null)
+            e.CloseButton.Title = title;
+    }
+
+    /// <summary>
+    /// Shows a second, smaller line under a tab's title, such as "Connected, 9600 baud"; null or empty takes it away.
+    /// </summary>
+    /// <param name="key">
+    /// The tab.
+    /// </param>
+    /// <param name="detail">
+    /// The line; it may change at any time.
+    /// </param>
+    public void SetDetail(string key, string? detail)
+    {
+        int at = IndexOf(key);
+        if (at < 0)
+            return;
+        _tabs[at].Detail.Text = detail;
+        _tabs[at].Detail.IsVisible = !string.IsNullOrEmpty(detail);
+    }
+
+    /// <summary>
+    /// Shows a small icon before a tab's title, such as a gear on a settings tab; null takes it away.
+    /// </summary>
+    /// <param name="key">
+    /// The tab.
+    /// </param>
+    /// <param name="icon">
+    /// The icon, for example from <see cref="LineIcons.Make"/>; drawn in the tab's text colour.
+    /// </param>
+    public void SetIcon(string key, Control? icon)
+    {
+        int at = IndexOf(key);
+        if (at < 0)
+            return;
+        _tabs[at].Icon.Content = icon;
+        _tabs[at].Icon.IsVisible = icon != null;
     }
 
     /// <summary>
@@ -490,20 +569,29 @@ public class PageTabs : UserControl
         list.ShowAt(_allTabs);
     }
 
-    // One tab: a shaped frame holding the status dot, the title button and a close button unless pinned. Middle
-    // click closes; dragging along the strip moves it, dragging down out of the strip takes it out.
-    private Control MakeTab(string key, string title, bool pinned, out global::Avalonia.Controls.Shapes.Ellipse dot)
+    // One tab: a shaped frame holding the status dot, an icon, the title button and a close button unless pinned.
+    // Middle click closes; right click asks the app for a menu; dragging along the strip moves it, dragging down out
+    // of the strip takes it out.
+    private Entry MakeTab(string key, string title, object page, bool pinned)
     {
         StackPanel tab = new StackPanel { Orientation = Orientation.Horizontal };
         tab.Classes.Add("page-tab");
         tab.Classes.Add("tab-host");
-        dot = new global::Avalonia.Controls.Shapes.Ellipse { IsVisible = false, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Name = "TabDot_" + key };
+        global::Avalonia.Controls.Shapes.Ellipse dot = new global::Avalonia.Controls.Shapes.Ellipse { IsVisible = false, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Name = "TabDot_" + key };
         dot.Classes.Add("status-dot");
         tab.Children.Add(dot);
+        ContentControl icon = new ContentControl { IsVisible = false, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Name = "TabIcon_" + key };
+        tab.Children.Add(icon);
 
         // A long title is cut with an ellipsis; the full title is the tooltip.
         TextBlock text = new TextBlock { Text = title, MaxWidth = 200, TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis };
-        Button pick = new Button { Content = text, Name = "TabTitle_" + key };
+        // The optional second line under the title (UI style guide: two-line tabs), smaller and quieter.
+        TextBlock detail = new TextBlock { IsVisible = false, MaxWidth = 200, FontSize = 11, TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis, Name = "TabDetail_" + key };
+        detail.Classes.Add("tab-detail");
+        StackPanel lines = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        lines.Children.Add(text);
+        lines.Children.Add(detail);
+        Button pick = new Button { Content = lines, Name = "TabTitle_" + key };
         ToolTip.SetTip(pick, title);
         pick.Classes.Add("tab-title");
         pick.Click += (_, _) =>
@@ -512,9 +600,10 @@ public class PageTabs : UserControl
                 Show(key);
         };
         tab.Children.Add(pick);
+        TabCloseButton? close = null;
         if (!pinned)
         {
-            TabCloseButton close = new TabCloseButton { Name = "TabClose_" + key, Title = title };
+            close = new TabCloseButton { Name = "TabClose_" + key, Title = title };
             close.Click += (_, _) => Close(key);
             tab.Children.Add(close);
         }
@@ -526,6 +615,10 @@ public class PageTabs : UserControl
             if (e.InitialPressMouseButton == MouseButton.Middle)
                 Close(key);
         };
+        frame.ContextRequested += (_, e) =>
+        {
+            e.Handled = OpenMenu(key, frame);
+        };
         if (!pinned)
         {
             frame.AddHandler(PointerPressedEvent, (_, e) => StartDrag(key, e), RoutingStrategies.Tunnel);
@@ -533,7 +626,22 @@ public class PageTabs : UserControl
             frame.AddHandler(PointerReleasedEvent, (_, e) => EndDrag(key, e), RoutingStrategies.Tunnel);
         }
 
-        return frame;
+        return new Entry(key, page, pinned, frame, dot, icon, pick, text, close) { Detail = detail };
+    }
+
+    // Asks the app to fill the tab's menu and shows it; true when there was a menu.
+    private bool OpenMenu(string key, Control frame)
+    {
+        TabMenu? fill = TabMenuOpening;
+        if (fill == null)
+            return false;
+        ContextMenu menu = new ContextMenu { Name = "TabMenu_" + key };
+        fill(key, menu.Items);
+        if (menu.Items.Count == 0)
+            return false;
+        menu.Open(frame);
+        LastMenu = menu;
+        return true;
     }
 
     private void StartDrag(string key, PointerPressedEventArgs e)
@@ -581,16 +689,30 @@ public class PageTabs : UserControl
 
     private sealed class Entry
     {
-        public Entry(string key, object page, bool pinned, Control tab, global::Avalonia.Controls.Shapes.Ellipse dot)
+        public Entry(string key, object page, bool pinned, Control tab, global::Avalonia.Controls.Shapes.Ellipse dot, ContentControl icon, Button pick, TextBlock text, TabCloseButton? close)
         {
             Key = key;
             Page = page;
             Pinned = pinned;
             Tab = tab;
             Dot = dot;
+            Icon = icon;
+            Pick = pick;
+            Text = text;
+            CloseButton = close;
         }
 
-        public string Title => ToolTip.GetTip(((Panel)((Border)Tab).Child!).Children[1]) as string ?? Key;
+        public string Title => Text.Text ?? Key;
+
+        public ContentControl Icon { get; }
+
+        public TextBlock Detail { get; init; } = new TextBlock();
+
+        public Button Pick { get; }
+
+        public TextBlock Text { get; }
+
+        public TabCloseButton? CloseButton { get; }
 
         public global::Avalonia.Controls.Shapes.Ellipse Dot { get; }
 

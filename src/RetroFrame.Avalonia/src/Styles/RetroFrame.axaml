@@ -666,6 +666,10 @@
     <Setter Property="Width" Value="26"/>
     <Setter Property="Height" Value="26"/>
   </Style>
+  <!-- A tab's second line is quieter than its title. -->
+  <Style Selector="TextBlock.tab-detail">
+    <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
+  </Style>
   <!-- The app's own buttons in the strip are kept as low as the strip's own. -->
   <Style Selector="ContentControl#TabTools Button">
     <Setter Property="MinHeight" Value="0"/>
