@@ -41,37 +41,77 @@ public class AppFoldersTests
     }
 
     /// <summary>
-    /// Settings and themes under the documents root, data, logs and cache under the local root.
+    /// Settings, themes, machines and exports in the home folder; logs and cache in the hidden folder.
     /// </summary>
     [Test]
     public void Places()
     {
         AppFolders f = Folders();
-        Assert.That(f.Settings, Is.EqualTo(Path.Combine(_root, "Documents", "RetroTest")));
-        Assert.That(f.Themes, Is.EqualTo(Path.Combine(_root, "Documents", "RetroTest", "Themes")));
-        Assert.That(f.Data, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest")));
+        string home = Path.Combine(_root, "Home", "RetroTest");
+        Assert.That(f.Home, Is.EqualTo(home));
+        Assert.That(f.State, Is.EqualTo(HomeState.Default));
+        Assert.That(f.Settings, Is.EqualTo(Path.Combine(home, "Settings")));
+        Assert.That(f.Themes, Is.EqualTo(Path.Combine(home, "Settings", "Themes")));
+        Assert.That(f.Machines, Is.EqualTo(Path.Combine(home, "Machines")));
+        Assert.That(f.Exports, Is.EqualTo(Path.Combine(home, "Exports")));
+        Assert.That(f.Machine("Sun 3"), Is.EqualTo(Path.Combine(home, "Machines", "Sun 3")), "One folder per machine");
+        Assert.Throws<ArgumentException>(() => f.Machine(".."));
         Assert.That(f.Logs, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Logs")));
         Assert.That(f.Cache, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Cache")));
-        Assert.That(f.Machines, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Machines")), "Starts under the data folder");
-        Assert.That(f.MachinesMoved, Is.False);
-        f.Create();
-        Assert.That(f.Exports, Is.EqualTo(Path.Combine(_root, "Documents", "RetroTest", "Exports")), "Exports in Documents");
+        Assert.That(f.Create(), Is.True);
         Assert.That(Directory.Exists(f.Themes) && Directory.Exists(f.Logs) && Directory.Exists(f.Machines) && Directory.Exists(f.Exports), Is.True);
-
-        string elsewhere = Path.Combine(_root, "OtherDrive", "RetroData");
-        f.UseMachinesFolder(elsewhere);
-        Assert.That(f.Machines, Is.EqualTo(elsewhere), "Can be moved");
-        Assert.That(f.MachinesMoved, Is.True);
-        Assert.Throws<ArgumentException>(() => f.UseMachinesFolder("relative-place"));
-        Assert.That(f.Machine("Sun 3"), Is.EqualTo(Path.Combine(elsewhere, "Sun 3")), "One folder per machine");
-        Assert.Throws<ArgumentException>(() => f.Machine(".."));
-        f.UseMachinesFolder(null);
-        Assert.That(f.Machines, Is.EqualTo(f.DefaultMachines), "And moved back");
+        Assert.That(File.Exists(Path.Combine(home, AppFolders.MarkerName)), Is.True, "Marked as this app's");
         Assert.Throws<ArgumentException>(() => _ = new AppFolders("a/b", _root, _root, null));
 
         AppFolders real = AppFolders.For("RetroTest");
-        Assert.That(real.Settings, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "RetroTest")));
+        Assert.That(real.DefaultHome, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RetroCore Labs", "RetroTest")));
         Assert.That(real.Data, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RetroTest")));
+    }
+
+    /// <summary>
+    /// The whole home folder moves: copied, then used, the old one kept; the next start finds it through the note; a
+    /// missing one is reported and never made; a folder picked by hand is checked; back to the default removes the note.
+    /// </summary>
+    [Test]
+    public void MoveHome_FoundAgainAndChecked()
+    {
+        long free = 5;
+        AppFolders f = new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null, _ => free);
+        f.Create();
+        Directory.CreateDirectory(f.Machine("Sun 3"));
+        File.WriteAllText(Path.Combine(f.Machine("Sun 3"), "disk.img"), "1234567890");
+        string old = f.Home;
+        string big = Path.Combine(_root, "BigDrive", "RetroTest");
+
+        Assert.That(f.MoveHome(big).Outcome, Is.EqualTo(MoveOutcome.NotEnoughSpace));
+        Assert.That(f.Home, Is.EqualTo(old));
+        Assert.That(Directory.Exists(big), Is.False, "Nothing copied");
+
+        free = long.MaxValue;
+        MoveResult r = f.MoveHome(big);
+        Assert.That(r.Outcome, Is.EqualTo(MoveOutcome.Moved));
+        Assert.That(f.Home, Is.EqualTo(big));
+        Assert.That(f.State, Is.EqualTo(HomeState.Moved));
+        Assert.That(File.ReadAllText(Path.Combine(big, "Machines", "Sun 3", "disk.img")), Is.EqualTo("1234567890"));
+        Assert.That(Directory.Exists(old), Is.True, "The old folder is kept");
+        Assert.That(new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null).Home, Is.EqualTo(big), "The next start finds it");
+
+        Directory.Move(big, big + "-unplugged");
+        AppFolders gone = new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null);
+        Assert.That(gone.State, Is.EqualTo(HomeState.Missing));
+        Assert.That(gone.Create(), Is.False);
+        Assert.That(Directory.Exists(big), Is.False, "A missing home is never made empty");
+
+        string other = Path.Combine(_root, "Other");
+        Directory.CreateDirectory(other);
+        File.WriteAllText(Path.Combine(other, "x.txt"), "x");
+        Assert.That(gone.UseHome(other), Does.Contain("not a RetroTest folder"));
+        Assert.That(gone.UseHome(big + "-unplugged"), Is.Null, "Its own folder, picked by hand");
+        Assert.That(gone.State, Is.EqualTo(HomeState.Moved));
+
+        gone.UseDefaultHome();
+        Assert.That(gone.Home, Is.EqualTo(old));
+        Assert.That(File.Exists(Path.Combine(_root, "Local", "RetroTest", AppFolders.NoteName)), Is.False, "No note for the default");
     }
 
     /// <summary>
@@ -111,7 +151,7 @@ public class AppFoldersTests
     public void CopyOld_ChecksTheFreeSpace()
     {
         long free = 10;
-        AppFolders f = new AppFolders("RetroTest", Path.Combine(_root, "Documents"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"), _ => free);
+        AppFolders f = new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"), _ => free);
         Directory.CreateDirectory(Path.Combine(f.Old!, "discs", "inner"));
         File.WriteAllText(Path.Combine(f.Old!, "discs", "a.img"), "123456");
         File.WriteAllText(Path.Combine(f.Old!, "discs", "inner", "b.img"), "7890123");
@@ -136,6 +176,6 @@ public class AppFoldersTests
 
     private AppFolders Folders()
     {
-        return new AppFolders("RetroTest", Path.Combine(_root, "Documents"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
+        return new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
     }
 }
