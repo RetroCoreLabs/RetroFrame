@@ -48,6 +48,14 @@ public sealed class ThemeChoices : UserControl
     // Which list is shown: true for the light themes. Starts on the one in use.
     private bool _lightShown;
 
+    // True while a tile of this control is being picked: the list then stays where the user is looking, even in
+    // Follow Windows, where a tile of the other list does not change the theme in use.
+    private bool _picking;
+
+    // The width each tile is drawn at: 124, or less when three, two or even one do not fit (RetroTerm's smallest
+    // settings window gives the card 139).
+    private double _tileWidth = ThemeTile.Width;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ThemeChoices"/> class.
     /// </summary>
@@ -69,7 +77,8 @@ public sealed class ThemeChoices : UserControl
         _darkBadge = Badge();
         _showLight = ListButton("Light theme", "LightThemes", _lightBadge, true);
         _showDark = ListButton("Dark theme", "DarkThemes", _darkBadge, false);
-        StackPanel lists = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        // Wraps, so in the smallest settings window Dark theme goes under Light theme instead of being cut off.
+        WrapPanel lists = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 4, LineSpacing = 4 };
         lists.Classes.Add("theme-list-switch");
         lists.Children.Add(_showLight);
         lists.Children.Add(_showDark);
@@ -228,6 +237,7 @@ public sealed class ThemeChoices : UserControl
                 if (themes[i].IsLight != _lightShown || themes[i].Group != group)
                     continue;
                 ThemeTile tile = new ThemeTile(this, themes[i]);
+                tile.Button.Width = _tileWidth;
                 _tiles.Add(tile);
                 tiles.Children.Add(tile.Button);
                 count++;
@@ -279,7 +289,7 @@ public sealed class ThemeChoices : UserControl
         plus.HorizontalAlignment = HorizontalAlignment.Center;
         content.Children.Add(plus);
         content.Children.Add(new TextBlock { Text = "New theme", FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center });
-        Button b = new Button { Content = content, Name = "NewThemeTile", Width = ThemeTile.Width, Height = ThemeTile.Height, MinWidth = 0 };
+        Button b = new Button { Content = content, Name = "NewThemeTile", Width = _tileWidth, Height = ThemeTile.Height, MinWidth = 0 };
         b.Classes.Add("new-theme-tile");
         AutomationProperties.SetName(b, "New theme");
         b.Click += (_, _) => EditThemesRequested?.Invoke();
@@ -326,15 +336,74 @@ public sealed class ThemeChoices : UserControl
 
     private void ChooseTheme(string themeId)
     {
-        if (PickTheme != null)
-            PickTheme(themeId);
-        else
-            ThemeManager.Instance.SetTheme(themeId);
+        _picking = true;
+        try
+        {
+            if (PickTheme != null)
+                PickTheme(themeId);
+            else
+                ThemeManager.Instance.SetTheme(themeId);
+        }
+        finally
+        {
+            _picking = false;
+        }
     }
 
+    // A theme was applied. When it came from somewhere else (a command, the other picker, Windows switching), the
+    // switch follows the list in use (guide section 9); a click on a tile here leaves the list as it is.
     private void OnThemeApplied(string themeId)
     {
+        bool inUse = !ThemeManager.Instance.IsDarkInUse;
+        if (!_picking && inUse != _lightShown)
+        {
+            _lightShown = inUse;
+            Fill();
+        }
+
         Show();
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The tiles shrink to fit the width given: three per row at 124 when there is room, otherwise as many as fit,
+    /// never wider than the width (RetroTerm's smallest settings window).
+    /// </remarks>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double width = availableSize.Width;
+        if (!double.IsInfinity(width))
+        {
+            const double gap = 6;
+            const double tileSpace = ThemeTile.Width + 6;
+            int columns = System.Math.Clamp((int)((width + gap) / tileSpace), 1, PerRow);
+            double tile = System.Math.Min(ThemeTile.Width, (width - (gap * (columns - 1)) - 1) / columns);
+            tile = System.Math.Max(40, System.Math.Floor(tile));
+            if (System.Math.Abs(tile - _tileWidth) > 0.5)
+            {
+                _tileWidth = tile;
+                for (int i = 0; i < _tiles.Count; i++)
+                    _tiles[i].Button.Width = tile;
+                SetNewTileWidth(tile);
+            }
+        }
+
+        return base.MeasureOverride(availableSize);
+    }
+
+    // The "+ New theme" tile takes the same width as the others.
+    private void SetNewTileWidth(double width)
+    {
+        for (int g = 0; g < _groups.Children.Count; g++)
+        {
+            if (_groups.Children[g] is not Panel part || part.Children.Count < 2 || part.Children[1] is not WrapPanel tiles)
+                continue;
+            for (int i = 0; i < tiles.Children.Count; i++)
+            {
+                if (tiles.Children[i] is Button b && b.Name == "NewThemeTile")
+                    b.Width = width;
+            }
+        }
     }
 
     private void OnChoiceKeyDown(object? sender, KeyEventArgs e)

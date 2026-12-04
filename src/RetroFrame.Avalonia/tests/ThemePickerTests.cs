@@ -145,6 +145,14 @@ public class ThemePickerTests
             Assert.That(FindInPopup<Button>(window, "Theme_Nord").Classes.Contains("chosen"), Is.True);
             Save(window, "picker-nord");
 
+            // A theme chosen elsewhere (a command, another picker) moves the switch to that theme's list.
+            tm.SetTheme("Light", persist: false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(FindInPopup<Button>(window, "LightThemes").Classes.Contains("chosen"), Is.True, "Follows a light theme chosen by command");
+            tm.SetTheme("Nord", persist: false);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(FindInPopup<Button>(window, "DarkThemes").Classes.Contains("chosen"), Is.True, "Follows a dark theme chosen by command");
+
             Click(FindInPopup<Button>(window, "ModeFollow"));
             Assert.That(tm.Mode, Is.EqualTo(ThemeMode.FollowWindows));
 

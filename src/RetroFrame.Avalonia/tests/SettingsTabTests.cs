@@ -180,6 +180,17 @@ public class SettingsTabTests
             cardRight = card.TranslatePoint(new Point(card.Bounds.Width, 0), window)!.Value.X;
             Button follow = Named<Button>(window, "ModeFollow");
             Assert.That(follow.TranslatePoint(new Point(follow.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "The mode buttons wrap");
+
+            // RetroTerm's smallest settings window (640 by 420, its own side panel): the card had 139. The tiles shrink
+            // and the Light | Dark switch wraps, so neither reaches past the card.
+            Assert.That(dark.TranslatePoint(new Point(dark.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "The switch fits when narrow");
+            WrapPanel narrowTiles = Named<WrapPanel>(window, "Tiles_Modern");
+            for (int i = 0; i < narrowTiles.Children.Count; i++)
+            {
+                Control tile = narrowTiles.Children[i];
+                Assert.That(tile.TranslatePoint(new Point(tile.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "Tile cut off when narrow: " + tile.Name);
+            }
+
             Save(window, "settings-smallest");
         }
         finally
