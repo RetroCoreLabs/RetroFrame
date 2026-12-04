@@ -52,19 +52,21 @@ public class AppFoldersTests
         Assert.That(f.Data, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest")));
         Assert.That(f.Logs, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Logs")));
         Assert.That(f.Cache, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Cache")));
-        Assert.That(f.DiskImages, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Disk images")), "Starts under the data folder");
-        Assert.That(f.DiskImagesMoved, Is.False);
+        Assert.That(f.Machines, Is.EqualTo(Path.Combine(_root, "Local", "RetroTest", "Machines")), "Starts under the data folder");
+        Assert.That(f.MachinesMoved, Is.False);
         f.Create();
         Assert.That(f.Exports, Is.EqualTo(Path.Combine(_root, "Documents", "RetroTest", "Exports")), "Exports in Documents");
-        Assert.That(Directory.Exists(f.Themes) && Directory.Exists(f.Logs) && Directory.Exists(f.DiskImages) && Directory.Exists(f.Exports), Is.True);
+        Assert.That(Directory.Exists(f.Themes) && Directory.Exists(f.Logs) && Directory.Exists(f.Machines) && Directory.Exists(f.Exports), Is.True);
 
         string elsewhere = Path.Combine(_root, "OtherDrive", "RetroData");
-        f.UseDiskImagesFolder(elsewhere);
-        Assert.That(f.DiskImages, Is.EqualTo(elsewhere), "Can be moved");
-        Assert.That(f.DiskImagesMoved, Is.True);
-        Assert.Throws<ArgumentException>(() => f.UseDiskImagesFolder("relative-place"));
-        f.UseDiskImagesFolder(null);
-        Assert.That(f.DiskImages, Is.EqualTo(f.DefaultDiskImages), "And moved back");
+        f.UseMachinesFolder(elsewhere);
+        Assert.That(f.Machines, Is.EqualTo(elsewhere), "Can be moved");
+        Assert.That(f.MachinesMoved, Is.True);
+        Assert.Throws<ArgumentException>(() => f.UseMachinesFolder("relative-place"));
+        Assert.That(f.Machine("Sun 3"), Is.EqualTo(Path.Combine(elsewhere, "Sun 3")), "One folder per machine");
+        Assert.Throws<ArgumentException>(() => f.Machine(".."));
+        f.UseMachinesFolder(null);
+        Assert.That(f.Machines, Is.EqualTo(f.DefaultMachines), "And moved back");
         Assert.Throws<ArgumentException>(() => _ = new AppFolders("a/b", _root, _root, null));
 
         AppFolders real = AppFolders.For("RetroTest");

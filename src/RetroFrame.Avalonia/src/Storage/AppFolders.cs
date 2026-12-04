@@ -26,7 +26,7 @@ namespace RetroFrame.Avalonia.Storage;
 public sealed class AppFolders
 {
     private readonly FreeSpaceReader _freeSpace;
-    private string? _diskImages;
+    private string? _machines;
 
     /// <summary>
     /// Reads how many bytes are free where a folder is.
@@ -96,22 +96,22 @@ public sealed class AppFolders
     public string Exports => Path.Combine(Settings, "Exports");
 
     /// <summary>
-    /// Gets the disk images folder: the machines' disk, floppy and tape images, the large files. It starts as a folder
-    /// inside the data folder and can be moved anywhere with <see cref="UseDiskImagesFolder"/>. A machine's own settings
-    /// are small and go in <see cref="Settings"/> like every other setting (Ronny, 2026-12-04: settings follow him
-    /// through OneDrive, disk images never do; RetroCore's 33 GB of images nearly filled C:).
+    /// Gets the machines folder: one folder per machine, holding ALL of that machine's files - ROMs, floppies, hard
+    /// disks, tapes and the rest - in the folders the machine's own description names. It starts inside the data folder
+    /// and can be moved anywhere with <see cref="UseMachinesFolder"/> (Ronny, 2026-12-04: RetroCore's 33 GB of machines
+    /// nearly filled C:). Small settings stay in <see cref="Settings"/>, which follows the user through OneDrive.
     /// </summary>
-    public string DiskImages => _diskImages ?? DefaultDiskImages;
+    public string Machines => _machines ?? DefaultMachines;
 
     /// <summary>
-    /// Gets where the disk images folder starts: the data folder, then "Disk images".
+    /// Gets where the machines folder starts: the data folder, then "Machines".
     /// </summary>
-    public string DefaultDiskImages => Path.Combine(Data, "Disk images");
+    public string DefaultMachines => Path.Combine(Data, "Machines");
 
     /// <summary>
-    /// Gets a value indicating whether the disk images folder was moved away from where it starts.
+    /// Gets a value indicating whether the machines folder was moved away from where it starts.
     /// </summary>
-    public bool DiskImagesMoved => _diskImages != null;
+    public bool MachinesMoved => _machines != null;
 
     /// <summary>
     /// Gets the logs folder inside the data folder.
@@ -147,7 +147,7 @@ public sealed class AppFolders
     }
 
     /// <summary>
-    /// Makes the settings, themes, exports, data, logs and disk images folders when they are missing.
+    /// Makes the settings, themes, exports, data, logs and machines folders when they are missing.
     /// </summary>
     public void Create()
     {
@@ -155,28 +155,45 @@ public sealed class AppFolders
         Directory.CreateDirectory(Themes);
         Directory.CreateDirectory(Data);
         Directory.CreateDirectory(Logs);
-        Directory.CreateDirectory(DiskImages);
+        Directory.CreateDirectory(Machines);
         Directory.CreateDirectory(Exports);
     }
 
     /// <summary>
-    /// Puts the disk images folder somewhere else, such as another drive; the app keeps the choice in its settings and
+    /// Gives one machine's folder inside <see cref="Machines"/>; the app makes the folders inside it from the machine's
+    /// description.
+    /// </summary>
+    /// <param name="machineName">
+    /// The machine's name, as the user sees it; it must be usable as a folder name.
+    /// </param>
+    /// <returns>
+    /// The folder's full path; it is not made here.
+    /// </returns>
+    public string Machine(string machineName)
+    {
+        if (string.IsNullOrWhiteSpace(machineName) || machineName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || machineName == "." || machineName == "..")
+            throw new ArgumentException("A machine name must be usable as a folder name.", nameof(machineName));
+        return Path.Combine(Machines, machineName);
+    }
+
+    /// <summary>
+    /// Puts the machines folder somewhere else, such as another drive; the app keeps the choice in its settings and
     /// passes it here at every start. Files already in the old place are not moved.
     /// </summary>
     /// <param name="folder">
     /// The folder, a full path; null or empty goes back to where it starts.
     /// </param>
-    public void UseDiskImagesFolder(string? folder)
+    public void UseMachinesFolder(string? folder)
     {
         if (string.IsNullOrWhiteSpace(folder))
         {
-            _diskImages = null;
+            _machines = null;
             return;
         }
 
         if (!Path.IsPathFullyQualified(folder))
-            throw new ArgumentException("The disk images folder must be a full path, such as a folder on another drive.", nameof(folder));
-        _diskImages = Path.GetFullPath(folder);
+            throw new ArgumentException("The machines folder must be a full path, such as a folder on another drive.", nameof(folder));
+        _machines = Path.GetFullPath(folder);
     }
 
     /// <summary>
