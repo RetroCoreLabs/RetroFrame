@@ -172,6 +172,12 @@ public class SettingsTabTests
                 Assert.That(tile.TranslatePoint(new Point(tile.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "Nothing cut off: " + tile.Name);
             }
 
+            for (int c = 0; c < 2; c++)
+            {
+                Button choice = Named<Button>(window, c == 0 ? "TabLookTwoLines" : "TabLookCard");
+                Assert.That(choice.TranslatePoint(new Point(choice.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "Tab style choice cut off: " + choice.Name + " at " + window.Width);
+            }
+
             Save(window, "settings-narrow");
 
             // RetroTerm's B45: with about 108 for the card's content the third mode button was cut off.
@@ -189,6 +195,12 @@ public class SettingsTabTests
             {
                 Control tile = narrowTiles.Children[i];
                 Assert.That(tile.TranslatePoint(new Point(tile.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "Tile cut off when narrow: " + tile.Name);
+            }
+
+            for (int c = 0; c < 2; c++)
+            {
+                Button choice = Named<Button>(window, c == 0 ? "TabLookTwoLines" : "TabLookCard");
+                Assert.That(choice.TranslatePoint(new Point(choice.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "Tab style choice cut off: " + choice.Name + " at " + window.Width);
             }
 
             Save(window, "settings-smallest");

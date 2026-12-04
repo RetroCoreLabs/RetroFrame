@@ -26,6 +26,9 @@ public sealed class TabLookChoices : UserControl
     private readonly Button _twoLines;
     private readonly Button _card;
 
+    // The width of a choice when there is room.
+    private const double ChoiceWidth = 180;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="TabLookChoices"/> class.
     /// </summary>
@@ -60,6 +63,20 @@ public sealed class TabLookChoices : UserControl
     public TabLookPicked? PickTabLook { get; set; }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// Each choice is 180 wide when there is room, and as wide as the space given when there is not, its text wrapping
+    /// (RetroTerm's smallest settings window gives the card 139).
+    /// </remarks>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double width = double.IsInfinity(availableSize.Width) ? ChoiceWidth : System.Math.Floor(System.Math.Min(ChoiceWidth, availableSize.Width - 1));
+        width = System.Math.Max(40, width);
+        _twoLines.Width = width;
+        _card.Width = width;
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <inheritdoc/>
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -81,14 +98,14 @@ public sealed class TabLookChoices : UserControl
         StackPanel picture = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Height = 30 };
         picture.Children.Add(MiniTab(twoLines, true));
         picture.Children.Add(MiniTab(twoLines, false));
-        TextBlock title = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold };
+        TextBlock title = new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
         TextBlock line = new TextBlock { Text = help, FontSize = 11, TextWrapping = TextWrapping.Wrap };
         line.Classes.Add("secondary");
         StackPanel content = new StackPanel { Spacing = 4 };
         content.Children.Add(picture);
         content.Children.Add(title);
         content.Children.Add(line);
-        Button b = new Button { Content = content, Name = id, Width = 180, MinWidth = 0, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        Button b = new Button { Content = content, Name = id, Width = ChoiceWidth, MinWidth = 0, HorizontalContentAlignment = HorizontalAlignment.Stretch };
         b.Classes.Add("list-choice");
         AutomationProperties.SetName(b, name);
         ToolTip.SetTip(b, help);
