@@ -247,6 +247,19 @@ public sealed class AppFolders
     }
 
     /// <summary>
+    /// Looks again for a missing home folder, such as after a drive was plugged back in.
+    /// </summary>
+    /// <returns>
+    /// True when the home folder is there now.
+    /// </returns>
+    public bool LookAgain()
+    {
+        if (State == HomeState.Missing && Directory.Exists(Home))
+            State = HomeState.Moved;
+        return State != HomeState.Missing;
+    }
+
+    /// <summary>
     /// Goes back to the home folder where it starts; files in a moved one are not touched.
     /// </summary>
     public void UseDefaultHome()
@@ -424,6 +437,20 @@ public sealed class AppFolders
     {
         string? root = Path.GetPathRoot(Path.GetFullPath(folder));
         return new DriveInfo(string.IsNullOrEmpty(root) ? folder : root).AvailableFreeSpace;
+    }
+
+    /// <summary>
+    /// Measures a folder: every file in it and in every folder under it.
+    /// </summary>
+    /// <param name="folder">
+    /// The folder.
+    /// </param>
+    /// <returns>
+    /// The bytes; 0 when the folder is not there.
+    /// </returns>
+    public static long SizeOf(string folder)
+    {
+        return Directory.Exists(folder) ? FolderSize(folder) : 0;
     }
 
     private static long FolderSize(string folder)

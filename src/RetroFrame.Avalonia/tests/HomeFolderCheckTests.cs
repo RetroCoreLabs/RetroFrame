@@ -76,7 +76,8 @@ public class HomeFolderCheckTests
     [AvaloniaTest]
     public void Missing_DefaultOrQuit()
     {
-        AppFolders f = Missing(out _);
+        AppFolders f = Missing(out string moved);
+        Directory.Move(moved, moved + "-off");
         Task<bool> run = HomeFolderCheck.ResolveMissingHomeAsync(f, _ => Task.FromResult<string?>(null));
         Assert.That(Top().Press(HomeFolderCheck.QuitButton), Is.True);
         Dispatcher.UIThread.RunJobs();
@@ -88,6 +89,19 @@ public class HomeFolderCheckTests
         Dispatcher.UIThread.RunJobs();
         Assert.That(run.IsCompleted && run.Result, Is.True);
         Assert.That(f.Home, Is.EqualTo(f.DefaultHome));
+
+        // Unplugged, then plugged in again: Try again finds it.
+        Directory.Delete(moved + "-off", recursive: true);
+        f = Missing(out moved);
+        Directory.Move(moved, moved + "-off");
+        run = HomeFolderCheck.ResolveMissingHomeAsync(f, _ => Task.FromResult<string?>(null));
+        Assert.That(Top().Press(HomeFolderCheck.TryAgainButton), Is.True);
+        Assert.That(Top().Text, Does.Contain("still not there"));
+        Directory.Move(moved + "-off", moved);
+        Assert.That(Top().Press(HomeFolderCheck.TryAgainButton), Is.True);
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(run.IsCompleted && run.Result, Is.True, "Found after plugging in");
+        Assert.That(f.Home, Is.EqualTo(moved));
 
         Assert.That(HomeFolderCheck.ResolveMissingHomeAsync(f).Result, Is.True, "Nothing asked when the home is there");
         Assert.That(Dialogs.Open, Is.Empty);

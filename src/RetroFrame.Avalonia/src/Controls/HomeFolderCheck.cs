@@ -20,6 +20,11 @@ namespace RetroFrame.Avalonia.Controls;
 public static class HomeFolderCheck
 {
     /// <summary>
+    /// The button that looks again, after the drive was plugged back in.
+    /// </summary>
+    public const string TryAgainButton = "Try again";
+
+    /// <summary>
     /// The button that opens a folder picker.
     /// </summary>
     public const string ChooseButton = "Choose folder...";
@@ -69,7 +74,7 @@ public static class HomeFolderCheck
         while (folders.State == HomeState.Missing)
         {
             string text = "The folder " + folders.Home + " is not there. A drive may be unplugged or have a new letter."
-                + " Choose where the folder is now, or start again in the default folder " + folders.DefaultHome + "."
+                + " Plug it in and try again, choose where the folder is now, or start again in the default folder " + folders.DefaultHome + "."
                 + (problem != null ? " " + problem : string.Empty);
             string? answer = await Dialogs.AskOnScreenAsync(new DialogRequest
             {
@@ -77,11 +82,17 @@ public static class HomeFolderCheck
                 Kind = DialogKind.Question,
                 Heading = "The " + folders.AppName + " folder is missing",
                 Text = text,
-                Buttons = new[] { ChooseButton, DefaultButton },
+                Buttons = new[] { TryAgainButton, ChooseButton, DefaultButton },
                 Cancel = QuitButton,
             });
             if (answer == null)
                 return false;
+            if (answer == TryAgainButton)
+            {
+                problem = folders.LookAgain() ? null : "It is still not there.";
+                continue;
+            }
+
             if (answer == DefaultButton)
             {
                 folders.UseDefaultHome();
