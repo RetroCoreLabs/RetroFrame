@@ -314,6 +314,23 @@ public sealed class AppFrame : UserControl
         AutomationProperties.SetName(_settings, "Settings");
         _settings[!Button.CommandProperty] = this[!SettingsCommandProperty];
         ThemePickerButton picker = new ThemePickerButton { Name = "ThemePicker", VerticalAlignment = VerticalAlignment.Center };
+        ThemePicker = picker;
+
+        // "+ New theme" and "Edit themes..." in the picker: the app's handler if it has one, otherwise the Settings
+        // command, since the theme editor is in Settings, Appearance.
+        picker.EditThemesRequested += () =>
+        {
+            ThemeChoices.EditThemes? handler = EditThemesRequested;
+            if (handler != null)
+            {
+                handler();
+                return;
+            }
+
+            System.Windows.Input.ICommand? settings = SettingsCommand;
+            if (settings != null && settings.CanExecute(SettingsTab.AppearanceTitle))
+                settings.Execute(SettingsTab.AppearanceTitle);
+        };
         ContentControl tools = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         tools[!ContentProperty] = this[!BottomToolsProperty];
         StackPanel toolRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
@@ -368,6 +385,17 @@ public sealed class AppFrame : UserControl
     /// Raised when the user dismisses the error strip.
     /// </summary>
     public event EventHandler<RoutedEventArgs>? ErrorDismissed;
+
+    /// <summary>
+    /// Occurs when "+ New theme" or "Edit themes..." is clicked in the theme picker. With no handler the frame runs
+    /// <see cref="SettingsCommand"/> with the parameter "Appearance", where the theme editor is.
+    /// </summary>
+    public event ThemeChoices.EditThemes? EditThemesRequested;
+
+    /// <summary>
+    /// Gets the theme picker in the bottom row.
+    /// </summary>
+    public ThemePickerButton ThemePicker { get; private set; } = null!;
 
     /// <summary>
     /// Gets or sets the app's name in the title row.

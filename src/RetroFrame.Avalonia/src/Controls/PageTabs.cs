@@ -11,6 +11,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using RetroFrame.Avalonia.Themes;
 
 namespace RetroFrame.Avalonia.Controls;
 
@@ -160,7 +161,10 @@ public class PageTabs : UserControl
     /// </summary>
     public event TabMenu? TabMenuOpening;
 
-    private TabLook _look = TabLook.TwoLines;
+    private TabLook _look = ThemeManager.Instance.TabLook;
+
+    // True once the app set Look itself; the strip then no longer follows the shared setting.
+    private bool _ownLook;
 
     private NewTab? _newTabHandlers;
 
@@ -282,14 +286,17 @@ public class PageTabs : UserControl
     /// small rounded square, the name over the detail line) or card (icon and name on one line, no detail line). Each
     /// app offers the choice in its settings and sets it here.
     /// </summary>
+    /// <remarks>
+    /// Until it is set, the strip follows the shared setting in Settings, Appearance (the theme manager's
+    /// <see cref="ThemeManager.TabLook"/>); setting it makes this strip keep its own look.
+    /// </remarks>
     public TabLook Look
     {
         get => _look;
         set
         {
-            _look = value;
-            for (int i = 0; i < _tabs.Count; i++)
-                ShowLook(_tabs[i]);
+            _ownLook = true;
+            UseLook(value);
         }
     }
 
@@ -525,6 +532,11 @@ public class PageTabs : UserControl
         base.OnAttachedToVisualTree(e);
         _boundTo = TopLevel.GetTopLevel(this);
         _boundTo?.KeyBindings.Add(_closeKey);
+
+        // The shared tab style (Settings, Appearance) is followed while on screen.
+        ThemeManager.Instance.Applied -= OnThemeApplied;
+        ThemeManager.Instance.Applied += OnThemeApplied;
+        OnThemeApplied(string.Empty);
     }
 
     /// <inheritdoc/>
@@ -532,6 +544,7 @@ public class PageTabs : UserControl
     {
         _boundTo?.KeyBindings.Remove(_closeKey);
         _boundTo = null;
+        ThemeManager.Instance.Applied -= OnThemeApplied;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -661,6 +674,20 @@ public class PageTabs : UserControl
             return;
         Control shown = _tabs[at].Tab;
         global::Avalonia.Threading.Dispatcher.UIThread.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    // The shared setting changed (it is saved with the theme choice): follow it unless the app set its own look.
+    private void OnThemeApplied(string themeId)
+    {
+        if (!_ownLook && ThemeManager.Instance.TabLook != _look)
+            UseLook(ThemeManager.Instance.TabLook);
+    }
+
+    private void UseLook(TabLook look)
+    {
+        _look = look;
+        for (int i = 0; i < _tabs.Count; i++)
+            ShowLook(_tabs[i]);
     }
 
     // Shows a tab in the chosen look: the icon boxed or plain, the detail line only with two lines.

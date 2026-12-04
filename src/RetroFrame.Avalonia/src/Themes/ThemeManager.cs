@@ -55,6 +55,9 @@ public sealed partial class ThemeManager
     // Marks the folded groups in the saved line: "Folded=Retro|Modern".
     private const string FoldedMark = "Folded=";
 
+    // Marks card tabs in the saved line; two-line tabs, the default, write nothing.
+    private const string CardTabs = "CardTabs";
+
     // The picker's groups the user has folded.
     private readonly System.Collections.Generic.List<string> _folded = new System.Collections.Generic.List<string>();
 
@@ -147,7 +150,29 @@ public sealed partial class ThemeManager
     /// <c>PlainIcons</c> only while coloured icons are off.
     /// </summary>
     public string SavedChoice => Mode + ";" + LightThemeId + ";" + DarkThemeId + (ColouredIcons ? string.Empty : ";" + PlainIcons)
+        + (TabLook == Controls.TabLook.Card ? ";" + CardTabs : string.Empty)
         + (_folded.Count == 0 ? string.Empty : ";" + FoldedMark + string.Join("|", _folded));
+
+    /// <summary>
+    /// Gets how every app's tabs look (UI style guide section 1): two lines, the default, or card. Saved with the
+    /// theme choice and offered in Settings, Appearance.
+    /// </summary>
+    public Controls.TabLook TabLook { get; private set; } = Controls.TabLook.TwoLines;
+
+    /// <summary>
+    /// Changes how the tabs look in every strip that follows the setting, and saves it.
+    /// </summary>
+    /// <param name="look">
+    /// Two lines or card.
+    /// </param>
+    /// <param name="persist">
+    /// False in a test, so the user's real settings are not written.
+    /// </param>
+    public void SetTabLook(Controls.TabLook look, bool persist = true)
+    {
+        TabLook = look;
+        Refresh(persist);
+    }
 
     /// <summary>
     /// Gets whether a group of the theme picker is folded; the choice is saved with the theme choice.
@@ -344,15 +369,18 @@ public sealed partial class ThemeManager
             return;
 
         string[] parts = saved.Split(';');
-        if (parts.Length >= 3 && parts.Length <= 5)
+        if (parts.Length >= 3 && parts.Length <= 6)
         {
             // After the three fixed parts: PlainIcons and the folded groups, each optional, in that order.
             ColouredIcons = true;
+            TabLook = Controls.TabLook.TwoLines;
             _folded.Clear();
             for (int p = 3; p < parts.Length; p++)
             {
                 if (parts[p] == PlainIcons)
                     ColouredIcons = false;
+                else if (parts[p] == CardTabs)
+                    TabLook = Controls.TabLook.Card;
                 else if (parts[p].StartsWith(FoldedMark, StringComparison.Ordinal))
                     _folded.AddRange(parts[p].Substring(FoldedMark.Length).Split('|', StringSplitOptions.RemoveEmptyEntries));
             }

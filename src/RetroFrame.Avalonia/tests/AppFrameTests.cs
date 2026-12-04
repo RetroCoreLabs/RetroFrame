@@ -34,6 +34,74 @@ public class AppFrameTests
     /// The side panel is 240 open, 48 as a strip, gone when hidden; the button and Ctrl+B cycle it; open shows full
     /// names and the strip shows badges. Pictures of the three states are saved in app-frame.
     /// </summary>
+    /// <summary>
+    /// "+ New theme" in the frame's theme picker runs the Settings command with "Appearance" when the app has no handler
+    /// of its own, and the app's handler instead when it has one.
+    /// </summary>
+    [AvaloniaTest]
+    public void NewThemeTile_OpensSettingsAtAppearance()
+    {
+        object? asked = null;
+        AppFrame frame = new AppFrame { SettingsCommand = new Run(p => asked = p) };
+        Window window = new Window { Width = 900, Height = 700, Content = frame };
+        window.Show();
+        try
+        {
+            Button tile = Tile(frame.ThemePicker.Choices);
+            tile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(asked, Is.EqualTo(SettingsTab.AppearanceTitle));
+            int own = 0;
+            asked = null;
+            frame.EditThemesRequested += () => own++;
+            tile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.That(own, Is.EqualTo(1), "The app's own handler");
+            Assert.That(asked, Is.Null, "instead of the Settings command");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static Button Tile(Control under)
+    {
+        List<global::Avalonia.LogicalTree.ILogical> all = new List<global::Avalonia.LogicalTree.ILogical>(global::Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(under));
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is Button b && b.Name == "NewThemeTile")
+                return b;
+        }
+
+        throw new AssertionException("No NewThemeTile");
+    }
+
+    // A command that runs a delegate.
+    private sealed class Run : ICommand
+    {
+        private readonly System.Action<object?> _what;
+
+        public Run(System.Action<object?> what)
+        {
+            _what = what;
+        }
+
+        public event System.EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object? parameter)
+        {
+            return true;
+        }
+
+        public void Execute(object? parameter)
+        {
+            _what(parameter);
+        }
+    }
+
     [AvaloniaTest]
     public void SidePanel_ThreeStates()
     {

@@ -102,6 +102,7 @@ public sealed class SettingsTab : UserControl
     private readonly SettingsSection _about;
     private readonly ThemeChoices _choices;
     private readonly ThemeEditor _editor;
+    private readonly ComboBox _tabLook;
     private readonly ColouredIconsCheckBox _icons;
 
     /// <summary>
@@ -134,6 +135,23 @@ public sealed class SettingsTab : UserControl
         appearance.Children.Add(_choices);
         _icons = new ColouredIconsCheckBox();
         appearance.Children.Add(_icons);
+
+        // Tab style (guide section 1): two lines by default, or card. Applies at once and saves itself, like the theme.
+        _tabLook = new ComboBox { Name = "TabLookChoice", MinWidth = 200 };
+        _tabLook.Items.Add("Two lines (name and detail)");
+        _tabLook.Items.Add("Card (one line)");
+        _tabLook.SelectedIndex = ThemeManager.Instance.TabLook == TabLook.Card ? 1 : 0;
+        _tabLook.SelectionChanged += (_, _) =>
+        {
+            TabLook look = _tabLook.SelectedIndex == 1 ? TabLook.Card : TabLook.TwoLines;
+            if (look != ThemeManager.Instance.TabLook)
+                ThemeManager.Instance.SetTabLook(look);
+        };
+        TextBlock tabLabel = new TextBlock { Text = "Tab style", VerticalAlignment = VerticalAlignment.Center, Width = 90 };
+        StackPanel tabRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        tabRow.Children.Add(tabLabel);
+        tabRow.Children.Add(_tabLook);
+        appearance.Children.Add(tabRow);
         appearance.Children.Add(note);
         appearance.Children.Add(extra);
 
@@ -240,6 +258,11 @@ public sealed class SettingsTab : UserControl
     /// run the app's own command.
     /// </summary>
     public ColouredIconsCheckBox ColouredIconsBox => _icons;
+
+    /// <summary>
+    /// Gets the Tab style choice in Appearance: two lines or card, shared by every tab strip that follows the setting.
+    /// </summary>
+    public ComboBox TabLookChoice => _tabLook;
 
     /// <summary>
     /// Gets or sets the version information in About, one fact a line.

@@ -147,6 +147,47 @@ public class PageTabsTests
         return brush!;
     }
 
+    /// <summary>
+    /// The Tab style in Settings, Appearance changes every strip that follows it, at once, and is saved with the theme
+    /// choice; a strip whose app set its own look keeps it.
+    /// </summary>
+    [AvaloniaTest]
+    public void TabStyleSetting_FollowedAndSaved()
+    {
+        RetroFrame.Avalonia.Themes.ThemeManager themes = RetroFrame.Avalonia.Themes.ThemeManager.Instance;
+        themes.Initialize(Application.Current!, null, null);
+        themes.SetTabLook(TabLook.TwoLines, persist: false);
+        PageTabs follows = new PageTabs();
+        PageTabs own = new PageTabs { Look = TabLook.TwoLines };
+        SettingsTab settings = new SettingsTab();
+        StackPanel both = new StackPanel();
+        both.Children.Add(follows);
+        both.Children.Add(own);
+        both.Children.Add(settings);
+        Window window = new Window { Width = 900, Height = 700, Content = both };
+        window.Show();
+        try
+        {
+            follows.Open("a", "Session", new TextBlock());
+            follows.SetDetail("a", "Connected");
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(follows.Look, Is.EqualTo(TabLook.TwoLines));
+
+            settings.TabLookChoice.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(themes.TabLook, Is.EqualTo(TabLook.Card));
+            Assert.That(follows.Look, Is.EqualTo(TabLook.Card), "The strip follows the setting at once");
+            Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.False, "Card: no detail line");
+            Assert.That(own.Look, Is.EqualTo(TabLook.TwoLines), "An app's own look stays");
+            Assert.That(themes.SavedChoice, Does.Contain("CardTabs"), "Saved with the theme choice");
+        }
+        finally
+        {
+            themes.SetTabLook(TabLook.TwoLines, persist: false);
+            window.Close();
+        }
+    }
+
     private static void Save(Window window, string name)
     {
         Dispatcher.UIThread.RunJobs();
