@@ -59,6 +59,20 @@ public sealed class AppFolders
     public delegate long FreeSpaceReader(string folder);
 
     /// <summary>
+    /// Says the home folder changed.
+    /// </summary>
+    /// <param name="home">
+    /// The home folder in use from now on.
+    /// </param>
+    public delegate void HomeChange(string home);
+
+    /// <summary>
+    /// Raised when the home folder changes: moved, picked by hand, back to the default, or found again. An app that keeps
+    /// folder paths reads them again here.
+    /// </summary>
+    public event HomeChange? HomeChanged;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="AppFolders"/> class with given roots, and reads the note that says
     /// where a moved home folder is; a test passes its own roots.
     /// </summary>
@@ -255,7 +269,11 @@ public sealed class AppFolders
     public bool LookAgain()
     {
         if (State == HomeState.Missing && Directory.Exists(Home))
+        {
             State = HomeState.Moved;
+            HomeChanged?.Invoke(Home);
+        }
+
         return State != HomeState.Missing;
     }
 
@@ -386,12 +404,15 @@ public sealed class AppFolders
             if (File.Exists(note))
                 File.Delete(note);
             State = HomeState.Default;
-            return;
+        }
+        else
+        {
+            Directory.CreateDirectory(Data);
+            WriteJson(note, "home", folder);
+            State = HomeState.Moved;
         }
 
-        Directory.CreateDirectory(Data);
-        WriteJson(note, "home", folder);
-        State = HomeState.Moved;
+        HomeChanged?.Invoke(folder);
     }
 
     private string? ReadNote()

@@ -157,7 +157,14 @@ public sealed partial class ThemeManager
     /// </param>
     public void Initialize(Application app, string? saved, ThemeSaver? save)
     {
-        _app = app ?? throw new ArgumentNullException(nameof(app));
+        ArgumentNullException.ThrowIfNull(app);
+
+        // Called again (once with no saved choice before a missing home folder is settled, then with the real one): the
+        // first call's handler goes, so a Windows light/dark switch refreshes once, not once per call (RetroCommander
+        // found the double refresh, 2026-12-04).
+        if (_app?.PlatformSettings != null)
+            _app.PlatformSettings.ColorValuesChanged -= OnSystemColoursChanged;
+        _app = app;
         _save = save;
         for (int i = 0; i < _themes.Count; i++)
         {

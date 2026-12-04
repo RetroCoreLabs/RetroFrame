@@ -87,8 +87,17 @@ public class AppFoldersTests
         Assert.That(f.Home, Is.EqualTo(old));
         Assert.That(Directory.Exists(big), Is.False, "Nothing copied");
 
+        int told = 0;
+        string? toldHome = null;
+        f.HomeChanged += h =>
+        {
+            told++;
+            toldHome = h;
+        };
         free = long.MaxValue;
         MoveResult r = f.MoveHome(big);
+        Assert.That(told, Is.EqualTo(1), "Told once");
+        Assert.That(toldHome, Is.EqualTo(big));
         Assert.That(r.Outcome, Is.EqualTo(MoveOutcome.Moved));
         Assert.That(f.Home, Is.EqualTo(big));
         Assert.That(f.State, Is.EqualTo(HomeState.Moved));
