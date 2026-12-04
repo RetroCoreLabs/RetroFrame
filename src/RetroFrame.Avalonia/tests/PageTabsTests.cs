@@ -268,6 +268,15 @@ public class PageTabsTests
             tabs.Show("a");
             Save(window, "strip-light", themes, "Light");
             Save(window, "strip-dark", themes, "Dark");
+            tabs.Look = TabLook.Card;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.False, "Card tabs have no detail line");
+            Assert.That(Find<ContentControl>(window, "TabIcon_b").Classes.Contains("tab-icon-box"), Is.False, "Card icons are not boxed");
+            Save(window, "strip-card", themes, "Dark");
+            tabs.Look = TabLook.TwoLines;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.True, "Back to two lines");
+            Assert.That(Find<ContentControl>(window, "TabIcon_b").Classes.Contains("tab-icon-box"), Is.True);
 
             for (int i = 0; i < 12; i++)
                 tabs.Open("more" + i, "Session " + i, new TextBlock());

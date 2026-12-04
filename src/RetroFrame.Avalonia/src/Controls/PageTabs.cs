@@ -160,6 +160,8 @@ public class PageTabs : UserControl
     /// </summary>
     public event TabMenu? TabMenuOpening;
 
+    private TabLook _look = TabLook.TwoLines;
+
     private NewTab? _newTabHandlers;
 
     /// <summary>
@@ -270,6 +272,22 @@ public class PageTabs : UserControl
     /// Gets the number of open tabs.
     /// </summary>
     public int Count => _tabs.Count;
+
+    /// <summary>
+    /// Gets or sets how the tabs look (UI style guide section 1, Ronny 2026-12-04): two lines (the default; the icon in a
+    /// small rounded square, the name over the detail line) or card (icon and name on one line, no detail line). Each
+    /// app offers the choice in its settings and sets it here.
+    /// </summary>
+    public TabLook Look
+    {
+        get => _look;
+        set
+        {
+            _look = value;
+            for (int i = 0; i < _tabs.Count; i++)
+                ShowLook(_tabs[i]);
+        }
+    }
 
     /// <summary>
     /// Gets the last right-click menu shown on a tab, for a test or an MCP command that answers it; null before any.
@@ -432,7 +450,7 @@ public class PageTabs : UserControl
         if (at < 0)
             return;
         _tabs[at].Detail.Text = detail;
-        _tabs[at].Detail.IsVisible = !string.IsNullOrEmpty(detail);
+        ShowLook(_tabs[at]);
     }
 
     /// <summary>
@@ -450,7 +468,7 @@ public class PageTabs : UserControl
         if (at < 0)
             return;
         _tabs[at].Icon.Content = icon;
-        _tabs[at].Icon.IsVisible = icon != null;
+        ShowLook(_tabs[at]);
     }
 
     /// <summary>
@@ -626,7 +644,18 @@ public class PageTabs : UserControl
             frame.AddHandler(PointerReleasedEvent, (_, e) => EndDrag(key, e), RoutingStrategies.Tunnel);
         }
 
-        return new Entry(key, page, pinned, frame, dot, icon, pick, text, close) { Detail = detail };
+        Entry made = new Entry(key, page, pinned, frame, dot, icon, pick, text, close) { Detail = detail };
+        ShowLook(made);
+        return made;
+    }
+
+    // Shows a tab in the chosen look: the icon boxed or plain, the detail line only with two lines.
+    private void ShowLook(Entry e)
+    {
+        bool two = _look == TabLook.TwoLines;
+        e.Icon.IsVisible = e.Icon.Content != null;
+        e.Icon.Classes.Set("tab-icon-box", two);
+        e.Detail.IsVisible = two && !string.IsNullOrEmpty(e.Detail.Text);
     }
 
     // Asks the app to fill the tab's menu and shows it; true when there was a menu.
@@ -746,4 +775,20 @@ public class PageTabs : UserControl
                 _owner.Close(_owner.SelectedKey);
         }
     }
+}
+
+/// <summary>
+/// How the tabs of a <see cref="PageTabs"/> strip look.
+/// </summary>
+public enum TabLook
+{
+    /// <summary>
+    /// The default: the icon in a small rounded square, the name over a smaller detail line.
+    /// </summary>
+    TwoLines,
+
+    /// <summary>
+    /// Icon and name on one line; no detail line.
+    /// </summary>
+    Card,
 }
