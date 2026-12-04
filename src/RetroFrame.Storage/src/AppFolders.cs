@@ -19,7 +19,7 @@ namespace RetroFrame.Storage;
 /// <remarks>
 /// <para><b>Where</b></para>
 /// Places (Ronny, 2026-12-04, after "this is very confusing for the user"):
-///  - the home folder, by default the user's folder, then "RetroCore Labs", then the app's name: Settings (the app's
+///  - the home folder, by default the user\'s folder, then the app\'s name (C:\Users\name\RetroCore: no space, no folder in between, Ronny 2026-12-04): Settings (the app's
 ///    own, with Themes), Machines (one folder per machine with ALL of it: its settings and its files) and Exports. Outside OneDrive, visible, and moved
 ///    as a whole with <see cref="MoveHome"/>, for example to a big drive.
 ///  - the local application data folder, then the app's name: Logs, Cache, and the small note home.json that says
@@ -80,7 +80,7 @@ public sealed class AppFolders
     /// The app's name, the folder under each root: "RetroCore".
     /// </param>
     /// <param name="homeRoot">
-    /// Where the home folder starts, normally the user's folder, then "RetroCore Labs".
+    /// Where the home folder starts, normally the user's folder.
     /// </param>
     /// <param name="localRoot">
     /// Where the hidden folder goes, normally the local application data folder.
@@ -120,7 +120,7 @@ public sealed class AppFolders
     public string Home { get; private set; }
 
     /// <summary>
-    /// Gets where the home folder starts: the user's folder, then "RetroCore Labs", then the app's name.
+    /// Gets where the home folder starts: the user\'s folder, then the app\'s name (C:\Users\name\RetroCore: no space, no folder in between, Ronny 2026-12-04).
     /// </summary>
     public string DefaultHome => _defaultHome;
 
@@ -186,7 +186,7 @@ public sealed class AppFolders
     {
         return new AppFolders(
             appName,
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RetroCore Labs"),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
     }
@@ -515,7 +515,7 @@ public sealed class AppFolders
 public enum HomeState
 {
     /// <summary>
-    /// Where it starts: the user's folder, then "RetroCore Labs", then the app's name.
+    /// Where it starts: the user\'s folder, then the app\'s name (C:\Users\name\RetroCore: no space, no folder in between, Ronny 2026-12-04).
     /// </summary>
     Default,
 

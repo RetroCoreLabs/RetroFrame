@@ -64,7 +64,7 @@ public class AppFoldersTests
         Assert.Throws<ArgumentException>(() => _ = new AppFolders("a/b", _root, _root, null));
 
         AppFolders real = AppFolders.For("RetroTest");
-        Assert.That(real.DefaultHome, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RetroCore Labs", "RetroTest")));
+        Assert.That(real.DefaultHome, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RetroTest")));
         Assert.That(real.Data, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RetroTest")));
     }
 
