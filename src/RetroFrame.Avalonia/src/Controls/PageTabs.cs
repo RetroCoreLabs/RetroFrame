@@ -18,10 +18,18 @@ namespace RetroFrame.Avalonia.Controls;
 /// The page tabs above an app's work area: a side panel entry opens its page as a tab, or jumps to it when it is open.
 /// </summary>
 /// <remarks>
-/// Rules (Ronny, 2026-12-02):
+/// Rules (Ronny, 2026-12-02; the standard tab strip for every Retro app, 2026-12-04):
 ///  - one tab per page; opening a page that is open selects its tab.
 ///  - the first tab can be pinned: it has no close button and is always there (RetroAdmin's Overview).
 ///  - a tab closes with its close button, a middle click or Ctrl+W; the tab to its left is then shown.
+///  - the chosen tab is a shaped card joined to the page below it, with an accent line; the others are separated
+///    by thin lines and show the hover fill. The close button shows on the chosen tab and on a hovered one.
+///  - a tab may show a status dot (on, warning, fault) before its title: <see cref="SetStatus"/>.
+///  - too many tabs: framed scroll buttons appear at both ends, and the all-tabs button lists every tab.
+///  - a new-tab button when <see cref="NewTabRequested"/> has a handler; the app's own buttons go in
+///    <see cref="Tools"/>, framed at the right end of the strip.
+///  - a tab is dragged along the strip to move it, or down out of the strip to take it out
+///    (<see cref="PopOutRequested"/>; the app opens it in its own window).
 ///  - tabs are not remembered between runs.
 /// Put this control in <see cref="AppFrame.Work"/>; the page of the selected tab fills the rest of the area.
 /// </remarks>
@@ -33,9 +41,23 @@ public class PageTabs : UserControl
     public static readonly StyledProperty<string?> SelectedKeyProperty =
         AvaloniaProperty.Register<PageTabs, string?>(nameof(SelectedKey));
 
+    // How far a tab is dragged below the strip before letting go takes it out.
+    private const double PopOutDistance = 48;
+
     private readonly List<Entry> _tabs = new List<Entry>();
     private readonly StackPanel _row;
+    private readonly ScrollViewer _rowScroll;
     private readonly ContentControl _page;
+    private readonly Button _scrollBack;
+    private readonly Button _scrollOn;
+    private readonly Button _allTabs;
+    private readonly Button _newTab;
+    private readonly ContentControl _tools;
+
+    // A tab being dragged: its key, where the press was, and whether it moved far enough to count as a drag.
+    private string? _dragKey;
+    private Point _dragStart;
+    private bool _dragging;
 
     // Ctrl+W lives on the window, not on this control: a key binding here fires only while focus is inside the
     // tabs, and after a click in the side panel it is not (the same fault AppFrame's Ctrl+B had).
@@ -85,21 +107,91 @@ public class PageTabs : UserControl
     public TabMayClose? MayClose { get; set; }
 
     /// <summary>
+    /// Asks the app for a new tab.
+    /// </summary>
+    public delegate void NewTab();
+
+    /// <summary>
+    /// Raised by the new-tab button; the button is shown only while this has a handler.
+    /// </summary>
+    public event NewTab? NewTabRequested
+    {
+        add
+        {
+            _newTabHandlers += value;
+            _newTab.IsVisible = _newTabHandlers != null;
+        }
+
+        remove
+        {
+            _newTabHandlers -= value;
+            _newTab.IsVisible = _newTabHandlers != null;
+        }
+    }
+
+    /// <summary>
+    /// Asks the app to take a tab out into a window of its own.
+    /// </summary>
+    /// <param name="key">
+    /// The tab dragged out.
+    /// </param>
+    public delegate void PopOut(string key);
+
+    /// <summary>
+    /// Raised when a tab is dragged down out of the strip and let go; the app opens its page in its own window and
+    /// closes the tab. Without a handler, dragging out does nothing.
+    /// </summary>
+    public event PopOut? PopOutRequested;
+
+    private NewTab? _newTabHandlers;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="PageTabs"/> class.
     /// </summary>
     public PageTabs()
     {
         _row = new StackPanel { Orientation = Orientation.Horizontal, Name = "TabRow" };
-        // Many tabs scroll sideways with the wheel instead of running off the edge; the bar is hidden because it drew
-        // over the tab names, and the tab shown is always scrolled into view (Show).
-        ScrollViewer rowScroll = new ScrollViewer
+
+        // Many tabs scroll sideways with the wheel and the framed scroll buttons instead of running off the edge; the
+        // bar itself is hidden because it drew over the tab names, and the tab shown is always scrolled into view.
+        _rowScroll = new ScrollViewer
         {
+            Name = "TabScroll",
             Content = _row,
             HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
             VerticalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
         };
-        Border rowHost = new Border { Child = rowScroll };
+        _rowScroll.ScrollChanged += (_, _) => ShowScrollButtons();
+        _rowScroll.SizeChanged += (_, _) => ShowScrollButtons();
+        _scrollBack = StripButton("TabScrollBack", LineIcons.ChevronLeft, "Earlier tabs");
+        _scrollBack.Click += (_, _) => _rowScroll.Offset = new Vector(System.Math.Max(0, _rowScroll.Offset.X - 160), 0);
+        _scrollOn = StripButton("TabScrollOn", LineIcons.ChevronRight, "Later tabs");
+        _scrollOn.Click += (_, _) => _rowScroll.Offset = new Vector(_rowScroll.Offset.X + 160, 0);
+        _allTabs = StripButton("TabList", LineIcons.ChevronDown, "All tabs");
+        _allTabs.Click += (_, _) => ShowTabList();
+        _newTab = StripButton("TabNew", LineIcons.Plus, "New tab");
+        _newTab.IsVisible = false;
+        _newTab.Click += (_, _) => _newTabHandlers?.Invoke();
+        _tools = new ContentControl { Name = "TabTools", VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
+
+        // Scroll back, the tabs, scroll on, then the strip's own buttons and the app's, framed together at the end.
+        StackPanel end = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        end.Children.Add(_scrollOn);
+        end.Children.Add(_allTabs);
+        end.Children.Add(_newTab);
+        end.Children.Add(_tools);
+        Border endFrame = new Border { Child = end };
+        endFrame.Classes.Add("tab-strip-end");
+        Grid strip = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        Grid.SetColumn(_rowScroll, 1);
+        Grid.SetColumn(endFrame, 2);
+        strip.Children.Add(_scrollBack);
+        strip.Children.Add(_rowScroll);
+        strip.Children.Add(endFrame);
+
+        Border rowHost = new Border { Child = strip };
         rowHost.Classes.Add("tab-row");
+
         // The page keeps the frame's usual 24 margin; the tab row runs edge to edge above it. An app that puts the
         // tabs in the frame sets AppFrame.WorkMargin to 0.
         _page = new ContentControl { Name = "TabPage", Margin = new Thickness(24) };
@@ -109,6 +201,34 @@ public class PageTabs : UserControl
         dock.Children.Add(_page);
         Content = dock;
         _closeKey = new KeyBinding { Gesture = new KeyGesture(Key.W, KeyModifiers.Control), Command = new CloseCurrent(this) };
+        ShowScrollButtons();
+    }
+
+    /// <summary>
+    /// Gets or sets the app's own buttons for the strip (a menu, a layout switch), shown framed at its right end.
+    /// </summary>
+    public Control? Tools
+    {
+        get => _tools.Content as Control;
+        set
+        {
+            _tools.Content = value;
+            _tools.IsVisible = value != null;
+        }
+    }
+
+    /// <summary>
+    /// Gets the keys of the open tabs, in the order shown.
+    /// </summary>
+    public IReadOnlyList<string> Keys
+    {
+        get
+        {
+            List<string> keys = new List<string>(_tabs.Count);
+            for (int i = 0; i < _tabs.Count; i++)
+                keys.Add(_tabs[i].Key);
+            return keys;
+        }
     }
 
     /// <summary>
@@ -154,7 +274,7 @@ public class PageTabs : UserControl
         int at = IndexOf(key);
         if (at < 0)
         {
-            Entry e = new Entry(key, page, pinned, MakeTab(key, title, pinned));
+            Entry e = new Entry(key, page, pinned, MakeTab(key, title, pinned, out global::Avalonia.Controls.Shapes.Ellipse dot), dot);
             _tabs.Add(e);
             _row.Children.Add(e.Tab);
         }
@@ -221,11 +341,81 @@ public class PageTabs : UserControl
             return;
 
         for (int i = 0; i < _tabs.Count; i++)
+        {
+            // The frame takes the card shape, the panel inside it the chosen title colours.
             _tabs[i].Tab.Classes.Set("chosen", i == at);
+            ((Border)_tabs[i].Tab).Child!.Classes.Set("chosen", i == at);
+        }
         _page.Content = _tabs[at].Page;
         _tabs[at].Tab.BringIntoView();
+
+        // A tab just added has no place yet, so it is brought into view again once the strip is laid out.
+        Control shown = _tabs[at].Tab;
+        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
         SelectedKey = key;
         Selected?.Invoke(key);
+    }
+
+    /// <summary>
+    /// Shows a status dot before a tab's title: on, warning or fault; none hides it.
+    /// </summary>
+    /// <param name="key">
+    /// The tab.
+    /// </param>
+    /// <param name="status">
+    /// The state to show.
+    /// </param>
+    public void SetStatus(string key, ItemStatus status)
+    {
+        int at = IndexOf(key);
+        if (at < 0)
+            return;
+        ItemTile.SetDot(_tabs[at].Dot, status);
+        _tabs[at].Dot.IsVisible = status != ItemStatus.None;
+    }
+
+    /// <summary>
+    /// Moves a tab to another place in the strip, as dragging it does.
+    /// </summary>
+    /// <param name="key">
+    /// The tab.
+    /// </param>
+    /// <param name="index">
+    /// Its new place, counted from 0; a pinned first tab stays first.
+    /// </param>
+    public void Move(string key, int index)
+    {
+        int at = IndexOf(key);
+        if (at < 0 || _tabs[at].Pinned)
+            return;
+        int first = _tabs.Count > 0 && _tabs[0].Pinned ? 1 : 0;
+        index = System.Math.Clamp(index, first, _tabs.Count - 1);
+        if (index == at)
+            return;
+        Entry e = _tabs[at];
+        _tabs.RemoveAt(at);
+        _tabs.Insert(index, e);
+        _row.Children.Remove(e.Tab);
+        _row.Children.Insert(index, e.Tab);
+    }
+
+    /// <summary>
+    /// Takes a tab out, as dragging it down out of the strip does: asks the app through
+    /// <see cref="PopOutRequested"/>.
+    /// </summary>
+    /// <param name="key">
+    /// The tab.
+    /// </param>
+    /// <returns>
+    /// True when the app was asked.
+    /// </returns>
+    public bool RequestPopOut(string key)
+    {
+        int at = IndexOf(key);
+        if (at < 0 || _tabs[at].Pinned || PopOutRequested == null)
+            return false;
+        PopOutRequested(key);
+        return true;
     }
 
     /// <inheritdoc/>
@@ -262,18 +452,65 @@ public class PageTabs : UserControl
         return -1;
     }
 
-    // One tab: the title button, and a close button unless pinned. Middle click closes too.
-    private Control MakeTab(string key, string title, bool pinned)
+    // A small framed button of the strip itself: scroll, all tabs, new tab.
+    private static Button StripButton(string name, string icon, string tip)
     {
-        StackPanel tab = new StackPanel { Orientation = Orientation.Horizontal, Name = "Tab_" + key };
+        Button b = new Button { Name = name, Content = LineIcons.Make(icon) };
+        b.Classes.Add("icon-button");
+        b.Classes.Add("tab-strip-button");
+        ToolTip.SetTip(b, tip);
+        global::Avalonia.Automation.AutomationProperties.SetName(b, tip);
+        return b;
+    }
+
+    // The scroll buttons only while the tabs do not fit, and each only when it has somewhere to go.
+    private void ShowScrollButtons()
+    {
+        bool overflow = _rowScroll.Extent.Width > _rowScroll.Viewport.Width + 0.5;
+        _scrollBack.IsVisible = overflow;
+        _scrollOn.IsVisible = overflow;
+        _scrollBack.IsEnabled = _rowScroll.Offset.X > 0.5;
+        _scrollOn.IsEnabled = _rowScroll.Offset.X + _rowScroll.Viewport.Width < _rowScroll.Extent.Width - 0.5;
+    }
+
+    // Every open tab in a list under the all-tabs button; the chosen one is ticked.
+    private void ShowTabList()
+    {
+        MenuFlyout list = new MenuFlyout();
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            string key = _tabs[i].Key;
+            MenuItem item = new MenuItem { Header = _tabs[i].Title, Name = "TabListItem_" + key };
+            if (key == SelectedKey)
+                item.Icon = LineIcons.Make(LineIcons.Check);
+            item.Click += (_, _) => Show(key);
+            list.Items.Add(item);
+        }
+
+        list.ShowAt(_allTabs);
+    }
+
+    // One tab: a shaped frame holding the status dot, the title button and a close button unless pinned. Middle
+    // click closes; dragging along the strip moves it, dragging down out of the strip takes it out.
+    private Control MakeTab(string key, string title, bool pinned, out global::Avalonia.Controls.Shapes.Ellipse dot)
+    {
+        StackPanel tab = new StackPanel { Orientation = Orientation.Horizontal };
         tab.Classes.Add("page-tab");
         tab.Classes.Add("tab-host");
+        dot = new global::Avalonia.Controls.Shapes.Ellipse { IsVisible = false, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Name = "TabDot_" + key };
+        dot.Classes.Add("status-dot");
+        tab.Children.Add(dot);
+
         // A long title is cut with an ellipsis; the full title is the tooltip.
         TextBlock text = new TextBlock { Text = title, MaxWidth = 200, TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis };
         Button pick = new Button { Content = text, Name = "TabTitle_" + key };
         ToolTip.SetTip(pick, title);
         pick.Classes.Add("tab-title");
-        pick.Click += (_, _) => Show(key);
+        pick.Click += (_, _) =>
+        {
+            if (!_dragging)
+                Show(key);
+        };
         tab.Children.Add(pick);
         if (!pinned)
         {
@@ -282,23 +519,80 @@ public class PageTabs : UserControl
             tab.Children.Add(close);
         }
 
-        tab.PointerReleased += (_, e) =>
+        Border frame = new Border { Child = tab, Name = "Tab_" + key };
+        frame.Classes.Add("page-tab-frame");
+        frame.PointerReleased += (_, e) =>
         {
             if (e.InitialPressMouseButton == MouseButton.Middle)
                 Close(key);
         };
-        return tab;
+        if (!pinned)
+        {
+            frame.AddHandler(PointerPressedEvent, (_, e) => StartDrag(key, e), RoutingStrategies.Tunnel);
+            frame.AddHandler(PointerMovedEvent, (_, e) => DragOver(key, e), RoutingStrategies.Tunnel);
+            frame.AddHandler(PointerReleasedEvent, (_, e) => EndDrag(key, e), RoutingStrategies.Tunnel);
+        }
+
+        return frame;
+    }
+
+    private void StartDrag(string key, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+        _dragKey = key;
+        _dragStart = e.GetPosition(this);
+        _dragging = false;
+    }
+
+    // Along the strip: the tab takes the place of the tab under the pointer.
+    private void DragOver(string key, PointerEventArgs e)
+    {
+        if (_dragKey != key)
+            return;
+        Point now = e.GetPosition(this);
+        if (!_dragging && System.Math.Abs(now.X - _dragStart.X) < 6 && System.Math.Abs(now.Y - _dragStart.Y) < 6)
+            return;
+        _dragging = true;
+        Point inRow = e.GetPosition(_row);
+        for (int i = 0; i < _tabs.Count; i++)
+        {
+            Rect r = _tabs[i].Tab.Bounds;
+            if (_tabs[i].Key != key && inRow.X >= r.X && inRow.X < r.Right)
+            {
+                Move(key, i);
+                break;
+            }
+        }
+    }
+
+    private void EndDrag(string key, PointerReleasedEventArgs e)
+    {
+        if (_dragKey != key)
+            return;
+        bool dragged = _dragging;
+        _dragKey = null;
+        if (dragged && e.GetPosition(_row).Y > _row.Bounds.Height + PopOutDistance)
+            RequestPopOut(key);
+
+        // The click that ends a drag must not also choose the tab; it is let through again after this event.
+        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _dragging = false);
     }
 
     private sealed class Entry
     {
-        public Entry(string key, object page, bool pinned, Control tab)
+        public Entry(string key, object page, bool pinned, Control tab, global::Avalonia.Controls.Shapes.Ellipse dot)
         {
             Key = key;
             Page = page;
             Pinned = pinned;
             Tab = tab;
+            Dot = dot;
         }
+
+        public string Title => ToolTip.GetTip(((Panel)((Border)Tab).Child!).Children[1]) as string ?? Key;
+
+        public global::Avalonia.Controls.Shapes.Ellipse Dot { get; }
 
         public string Key { get; }
 

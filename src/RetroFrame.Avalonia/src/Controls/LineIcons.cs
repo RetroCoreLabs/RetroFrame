@@ -228,6 +228,21 @@ public static class LineIcons
         "M4,6 L8,10 L12,6";
 
     /// <summary>
+    /// A small arrow left: scrolls back.
+    /// </summary>
+    public const string ChevronLeft = "M10,4 L6,8 L10,12";
+
+    /// <summary>
+    /// A small arrow right: scrolls on.
+    /// </summary>
+    public const string ChevronRight = "M6,4 L10,8 L6,12";
+
+    /// <summary>
+    /// A plus: adds one more (a new tab).
+    /// </summary>
+    public const string Plus = "M8,3 L8,13 M3,8 L13,8";
+
+    /// <summary>
     /// A keyboard seen from above: two rows of keys and a long space bar (the virtual keyboard).
     /// </summary>
     public const string Keyboard =

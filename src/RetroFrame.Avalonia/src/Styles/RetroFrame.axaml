@@ -623,6 +623,62 @@
     <Setter Property="Padding" Value="8,0"/>
     <Setter Property="Height" Value="36"/>
   </Style>
+  <!-- The standard tab strip (2026-12-04): each tab is a frame with rounded top corners. The chosen one is a card in
+       the panel colour, outlined, standing on the strip's line so it joins the page below; the others have a thin line
+       on their right to keep them apart. The strip's own buttons sit framed at its end. -->
+  <Style Selector="Border.page-tab-frame">
+    <Setter Property="CornerRadius" Value="6,6,0,0"/>
+    <Setter Property="BorderThickness" Value="1,1,1,0"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+    <Setter Property="Margin" Value="0,0,1,0"/>
+  </Style>
+  <!-- A tab not chosen: the same size hovered or not (only colours change), a thin line on its right. -->
+  <Style Selector="Border.page-tab-frame:not(.chosen)">
+    <Setter Property="BorderThickness" Value="0,0,1,0"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+  </Style>
+  <Style Selector="Border.page-tab-frame:not(.chosen):pointerover">
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="Border.page-tab-frame.chosen">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="Margin" Value="0,0,1,-1"/>
+  </Style>
+  <Style Selector="Border.page-tab-frame:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UiHoverBrush}"/>
+  </Style>
+  <Style Selector="Border.page-tab-frame.chosen:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+  </Style>
+  <Style Selector="Border.page-tab-frame StackPanel.page-tab:pointerover">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Border.tab-strip-end">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="1,0,0,0"/>
+    <Setter Property="Padding" Value="6,0,0,0"/>
+    <Setter Property="Margin" Value="6,4,0,4"/>
+    <Setter Property="VerticalAlignment" Value="Stretch"/>
+  </Style>
+  <Style Selector="Button.tab-strip-button">
+    <Setter Property="Width" Value="26"/>
+    <Setter Property="Height" Value="26"/>
+  </Style>
+  <!-- The app's own buttons in the strip are kept as low as the strip's own. -->
+  <Style Selector="ContentControl#TabTools Button">
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Height" Value="26"/>
+    <Setter Property="Padding" Value="8,0"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.tab-strip-button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.tab-strip-button:disabled Path.line-icon">
+    <Setter Property="Opacity" Value="0.35"/>
+  </Style>
   <Style Selector="StackPanel.page-tab">
     <Setter Property="VerticalAlignment" Value="Bottom"/>
     <Setter Property="Height" Value="35"/>

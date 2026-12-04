@@ -209,4 +209,75 @@ public class PageTabsTests
             window.Close();
         }
     }
+
+    /// <summary>
+    /// The standard strip: scroll buttons only while the tabs do not fit, a status dot, the new-tab button only with a
+    /// handler, the app's own buttons at the end, moving a tab, taking one out; drawn in the light and dark themes.
+    /// </summary>
+    [AvaloniaTest]
+    public void Strip_OverflowDotNewToolsMovePopOut()
+    {
+        RetroFrame.Avalonia.Themes.ThemeManager themes = RetroFrame.Avalonia.Themes.ThemeManager.Instance;
+        themes.Initialize(Application.Current!, null, null);
+        PageTabs tabs = new PageTabs();
+        Window window = new Window { Width = 900, Height = 200, Content = tabs };
+        window.Show();
+        try
+        {
+            tabs.Open("Overview", "Overview", new TextBlock(), pinned: true);
+            tabs.Open("a", "localhost:9010", new TextBlock());
+            tabs.Open("b", "ND-100 console", new TextBlock());
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<Button>(window, "TabScrollBack").IsVisible, Is.False, "No scroll buttons while the tabs fit");
+            Assert.That(Find<Button>(window, "TabNew").IsVisible, Is.False, "No new-tab button without a handler");
+
+            int asked = 0;
+            tabs.NewTabRequested += () => asked++;
+            Find<Button>(window, "TabNew").RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(asked, Is.EqualTo(1));
+            tabs.Tools = new Button { Content = "Menu", Name = "AppMenu" };
+            tabs.SetStatus("a", ItemStatus.On);
+            tabs.SetStatus("b", ItemStatus.Fault);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<global::Avalonia.Controls.Shapes.Ellipse>(window, "TabDot_a").IsVisible, Is.True);
+            Assert.That(Find<Button>(window, "AppMenu").IsVisible, Is.True);
+
+            tabs.Move("b", 0);
+            Assert.That(string.Join(",", tabs.Keys), Is.EqualTo("Overview,b,a"), "The pinned tab stays first");
+            string? out1 = null;
+            tabs.PopOutRequested += k => out1 = k;
+            Assert.That(tabs.RequestPopOut("a"), Is.True);
+            Assert.That(out1, Is.EqualTo("a"));
+            Assert.That(tabs.RequestPopOut("Overview"), Is.False, "A pinned tab stays");
+
+            tabs.Show("a");
+            Save(window, "strip-light", themes, "Light");
+            Save(window, "strip-dark", themes, "Dark");
+
+            for (int i = 0; i < 12; i++)
+                tabs.Open("more" + i, "Session " + i, new TextBlock());
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<Button>(window, "TabScrollBack").IsVisible, Is.True, "Scroll buttons when the tabs do not fit");
+            Assert.That(Find<Button>(window, "TabScrollOn").IsVisible, Is.True);
+            Control last = Find<Control>(window, "Tab_more11");
+            Point corner = last.TranslatePoint(new Point(last.Bounds.Width, 0), Find<ScrollViewer>(window, "TabScroll"))!.Value;
+            Assert.That(corner.X, Is.LessThanOrEqualTo(Find<ScrollViewer>(window, "TabScroll").Viewport.Width + 1), "The chosen tab is scrolled into view");
+            Save(window, "strip-overflow", themes, "Dark");
+        }
+        finally
+        {
+            window.Close();
+            themes.Apply("Light", persist: false);
+        }
+    }
+
+    private static void Save(Window window, string name, RetroFrame.Avalonia.Themes.ThemeManager themes, string theme)
+    {
+        themes.Apply(theme, persist: false);
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "page-tabs");
+        Directory.CreateDirectory(folder);
+        window.CaptureRenderedFrame()!.Save(Path.Combine(folder, name + ".png"), PngBitmapEncoderOptions.Default);
+    }
 }
