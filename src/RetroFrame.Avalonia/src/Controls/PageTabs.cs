@@ -182,6 +182,10 @@ public class PageTabs : UserControl
         };
         _rowScroll.ScrollChanged += (_, _) => ShowScrollButtons();
         _rowScroll.SizeChanged += (_, _) => ShowScrollButtons();
+
+        // When the tabs themselves change width (an icon, a detail line or another look set after Open), the chosen
+        // tab is scrolled back into view, so it never ends up outside the strip.
+        _row.SizeChanged += (_, _) => KeepChosenInView();
         _scrollBack = StripButton("TabScrollBack", LineIcons.ChevronLeft, "Earlier tabs");
         _scrollBack.Click += (_, _) => _rowScroll.Offset = new Vector(System.Math.Max(0, _rowScroll.Offset.X - 160), 0);
         _scrollOn = StripButton("TabScrollOn", LineIcons.ChevronRight, "Later tabs");
@@ -647,6 +651,16 @@ public class PageTabs : UserControl
         Entry made = new Entry(key, page, pinned, frame, dot, icon, pick, text, close) { Detail = detail };
         ShowLook(made);
         return made;
+    }
+
+    // Scrolls the chosen tab into view once layout has settled.
+    private void KeepChosenInView()
+    {
+        int at = SelectedKey != null ? IndexOf(SelectedKey) : -1;
+        if (at < 0)
+            return;
+        Control shown = _tabs[at].Tab;
+        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     // Shows a tab in the chosen look: the icon boxed or plain, the detail line only with two lines.

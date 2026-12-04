@@ -287,6 +287,19 @@ public class PageTabsTests
             Point corner = last.TranslatePoint(new Point(last.Bounds.Width, 0), Find<ScrollViewer>(window, "TabScroll"))!.Value;
             Assert.That(corner.X, Is.LessThanOrEqualTo(Find<ScrollViewer>(window, "TabScroll").Viewport.Width + 1), "The chosen tab is scrolled into view");
             Save(window, "strip-overflow", themes, "Dark");
+
+            // Widening tabs after Open (icons and detail lines) keeps the chosen tab in view.
+            for (int i = 0; i < 12; i++)
+            {
+                tabs.SetIcon("more" + i, LineIcons.Make(LineIcons.Plus));
+                tabs.SetDetail("more" + i, "Connected, 9600 baud, a long line");
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Dispatcher.UIThread.RunJobs();
+            Point wide = last.TranslatePoint(new Point(last.Bounds.Width, 0), Find<ScrollViewer>(window, "TabScroll"))!.Value;
+            Assert.That(wide.X, Is.LessThanOrEqualTo(Find<ScrollViewer>(window, "TabScroll").Viewport.Width + 1), "Still in view after the tabs grew");
         }
         finally
         {
