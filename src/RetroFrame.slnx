@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="RetroFrame.Avalonia/src/RetroFrame.Avalonia.csproj" />
+  <Project Path="RetroFrame.Storage/src/RetroFrame.Storage.csproj" />
   <Folder Name="/tests/">
     <Project Path="RetroFrame.Avalonia/tests/RetroFrame.Avalonia.Tests.csproj" />
   </Folder>

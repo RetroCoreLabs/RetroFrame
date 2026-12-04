@@ -13,7 +13,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Threading;
-using RetroFrame.Avalonia.Storage;
+using RetroFrame.Storage;
 
 namespace RetroFrame.Avalonia.Controls;
 

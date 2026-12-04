@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
-namespace RetroFrame.Avalonia.Storage;
+namespace RetroFrame.Storage;
 
 /// <summary>
 /// Where every Retro app keeps its files: one home folder the user can see and move, and a hidden folder for logs and
@@ -19,8 +19,8 @@ namespace RetroFrame.Avalonia.Storage;
 /// <remarks>
 /// <para><b>Where</b></para>
 /// Places (Ronny, 2026-12-04, after "this is very confusing for the user"):
-///  - the home folder, by default the user's folder, then "RetroCore Labs", then the app's name: Settings (with
-///    Themes), Machines (one folder per machine with ALL its files) and Exports. Outside OneDrive, visible, and moved
+///  - the home folder, by default the user's folder, then "RetroCore Labs", then the app's name: Settings (the app's
+///    own, with Themes), Machines (one folder per machine with ALL of it: its settings and its files) and Exports. Outside OneDrive, visible, and moved
 ///    as a whole with <see cref="MoveHome"/>, for example to a big drive.
 ///  - the local application data folder, then the app's name: Logs, Cache, and the small note home.json that says
 ///    where the home folder is when it was moved. That note never moves and is never synced, so each PC can keep its
@@ -130,7 +130,8 @@ public sealed class AppFolders
     public HomeState State { get; private set; }
 
     /// <summary>
-    /// Gets the settings folder inside the home folder; a machine's own settings go here too.
+    /// Gets the settings folder inside the home folder: the app's own settings. A machine's settings are not here; they
+    /// live in <see cref="Machine"/> with the machine's files (Ronny, 2026-12-04).
     /// </summary>
     public string Settings => Path.Combine(Home, "Settings");
 
@@ -141,7 +142,8 @@ public sealed class AppFolders
 
     /// <summary>
     /// Gets the machines folder inside the home folder: one folder per machine, holding ALL of that machine's files -
-    /// ROMs, floppies, hard disks, tapes and the rest - in the folders the machine's own description names.
+    /// its settings, ROMs, floppies, hard disks, tapes and the rest - in the folders the machine's own description names.
+    /// Copying or deleting a machine's folder takes everything about it.
     /// </summary>
     public string Machines => Path.Combine(Home, "Machines");
 

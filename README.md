@@ -20,7 +20,7 @@ The rules it follows are the UI style guide in the
 - **Frame parts** (`RetroFrame.Avalonia.Controls`): `AppFrame` (title row, side panel, work area, bottom row),
   `PageTabs`, `SideMenu` (filter, grouping, rows, description), `SettingsTab` (sections, Appearance, About, Save and
   Cancel), `ThemePickerButton` and `ThemeChoices`, item tiles and icons, `WindowPlacement`.
-- **App folders** (`AppFolders`): one home folder per app that the user can see and move as a whole (settings,
+- **App folders** (`AppFolders`, in its own package `RetroFrame.Storage` with no Avalonia, so programs without windows use it too): one home folder per app that the user can see and move as a whole (settings,
   themes, machines, exports), logs and caches in the hidden local folder, and a one-time copy from the old roaming folder.
 - **User themes**: the theme manager makes, changes, renames and deletes the user's own themes, one file each;
   `ThemeEditor` in Settings, Appearance, with the contrast check.

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Where every Retro app keeps its files (UI style guide section 17): the home folder, moving it, the note that finds
+    a moved one, and the one-time copy of old files. No Avalonia, so programs with no windows (RetroCore's command
+    line) use it too; RetroFrame.Avalonia builds the start-up question and the Storage page on it (Ronny, 2026-12-04).
+  -->
+  <PropertyGroup>
+    <RootNamespace>RetroFrame.Storage</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Description>Where every Retro app keeps its files: one movable home folder, a hidden local folder, and the one-time copy of old files. No UI.</Description>
+    <PackageTags>retro;folders;settings</PackageTags>
+  </PropertyGroup>
+
+</Project>

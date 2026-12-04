@@ -8,7 +8,7 @@
 using System;
 using System.IO;
 using NUnit.Framework;
-using RetroFrame.Avalonia.Storage;
+using RetroFrame.Storage;
 
 namespace RetroFrame.Avalonia.Tests;
 

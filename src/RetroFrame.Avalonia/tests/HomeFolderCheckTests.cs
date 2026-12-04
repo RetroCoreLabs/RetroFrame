@@ -12,7 +12,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using NUnit.Framework;
 using RetroFrame.Avalonia.Controls;
-using RetroFrame.Avalonia.Storage;
+using RetroFrame.Storage;
 
 namespace RetroFrame.Avalonia.Tests;
 

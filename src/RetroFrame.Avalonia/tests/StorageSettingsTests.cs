@@ -18,7 +18,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NUnit.Framework;
 using RetroFrame.Avalonia.Controls;
-using RetroFrame.Avalonia.Storage;
+using RetroFrame.Storage;
 
 namespace RetroFrame.Avalonia.Tests;
 
