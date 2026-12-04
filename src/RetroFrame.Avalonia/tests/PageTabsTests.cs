@@ -173,13 +173,33 @@ public class PageTabsTests
             Dispatcher.UIThread.RunJobs();
             Assert.That(follows.Look, Is.EqualTo(TabLook.TwoLines));
 
-            settings.TabLookChoice.SelectedIndex = 1;
+            Find<Button>(window, "TabLookCard").RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             Assert.That(themes.TabLook, Is.EqualTo(TabLook.Card));
             Assert.That(follows.Look, Is.EqualTo(TabLook.Card), "The strip follows the setting at once");
             Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.False, "Card: no detail line");
             Assert.That(own.Look, Is.EqualTo(TabLook.TwoLines), "An app's own look stays");
             Assert.That(themes.SavedChoice, Does.Contain("CardTabs"), "Saved with the theme choice");
+            Assert.That(Find<Button>(window, "TabLookCard").Classes.Contains("chosen"), Is.True, "The card choice shows as chosen");
+            Window alone = new Window { Width = 420, Height = 160, Content = new TabLookChoices { Margin = new Thickness(12) } };
+            alone.Show();
+            Save(alone, "tab-style-choices", themes, "Dark");
+            Save(alone, "tab-style-choices-light", themes, "Light");
+            alone.Close();
+
+            // An app that runs its own command (ui.tabs.style) gets the click instead.
+            TabLook? asked = null;
+            settings.TabLookChoices.PickTabLook = look => asked = look;
+            Find<Button>(window, "TabLookTwoLines").RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(asked, Is.EqualTo(TabLook.TwoLines));
+            Assert.That(themes.TabLook, Is.EqualTo(TabLook.Card), "The app decides");
+
+            // A line saved before the tab style existed reads as two lines; a line with it reads back as card.
+            themes.Initialize(Application.Current!, "Light;Light;RetroDark", null);
+            Assert.That(themes.TabLook, Is.EqualTo(TabLook.TwoLines), "An older line means two lines");
+            themes.Initialize(Application.Current!, "Light;Light;RetroDark;CardTabs;Folded=Retro", null);
+            Assert.That(themes.TabLook, Is.EqualTo(TabLook.Card));
+            Assert.That(themes.IsGroupFolded(RetroFrame.Avalonia.Themes.ThemeGroups.Retro), Is.True);
         }
         finally
         {

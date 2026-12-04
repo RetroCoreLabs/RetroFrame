@@ -365,16 +365,21 @@ public sealed partial class ThemeManager
     // Reads a saved line: "mode;light;dark", or a single theme id from before the two columns existed.
     private void Load(string? saved)
     {
+        // Everything after the three fixed parts starts at its default, so a line without them (the first run, or a
+        // line from before they existed) never keeps what an earlier line set.
+        ColouredIcons = true;
+        TabLook = Controls.TabLook.TwoLines;
+        _folded.Clear();
         if (string.IsNullOrWhiteSpace(saved) || saved == FollowWindowsId)
             return;
 
         string[] parts = saved.Split(';');
         if (parts.Length >= 3 && parts.Length <= 6)
         {
-            // After the three fixed parts: PlainIcons and the folded groups, each optional, in that order.
-            ColouredIcons = true;
-            TabLook = Controls.TabLook.TwoLines;
-            _folded.Clear();
+            // After the three fixed parts, each optional, in this order: PlainIcons, CardTabs, Folded=group|group.
+            // An older RetroFrame (before 2026-12-04) takes three or four parts only: it reads a fourth CardTabs as
+            // coloured icons on, and drops a line of five or six parts entirely, going back to Follow Windows and the
+            // default themes. Nothing breaks, but that older build loses the saved choice.
             for (int p = 3; p < parts.Length; p++)
             {
                 if (parts[p] == PlainIcons)
