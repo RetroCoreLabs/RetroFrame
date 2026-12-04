@@ -41,6 +41,12 @@ public sealed class ThemePickerButton : UserControl
     private readonly Popup _popup;
 
     /// <summary>
+    /// Occurs when "+ New theme" or "Edit themes..." is clicked in the pop-up; the app opens Settings at Appearance,
+    /// where the theme editor is.
+    /// </summary>
+    public event ThemeChoices.EditThemes? EditThemesRequested;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ThemePickerButton"/> class.
     /// </summary>
     public ThemePickerButton()
@@ -53,6 +59,13 @@ public sealed class ThemePickerButton : UserControl
         _choices = new ThemeChoices();
         ThemeChoices choices = _choices;
 
+        // "+ New theme" and "Edit themes...": the pop-up closes and the app opens its theme editor.
+        choices.EditThemesRequested += () =>
+        {
+            Close();
+            EditThemesRequested?.Invoke();
+        };
+
         TextBlock label = new TextBlock { Text = "Appearance", FontSize = 11 };
         label.Classes.Add("muted");
 
@@ -60,7 +73,9 @@ public sealed class ThemePickerButton : UserControl
         body.Children.Add(label);
         body.Children.Add(choices);
 
-        Border panel = new Border { Width = 420, Child = body, Name = "ThemePickerPanel" };
+        // With all the dark themes the tiles are taller than a small screen, so the inside scrolls.
+        ScrollViewer scroll = new ScrollViewer { Content = body, MaxHeight = 560, Name = "ThemePickerScroll", HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Border panel = new Border { Width = 420, Child = scroll, Name = "ThemePickerPanel" };
         panel.Classes.Add("popup-panel");
 
         _popup = new Popup

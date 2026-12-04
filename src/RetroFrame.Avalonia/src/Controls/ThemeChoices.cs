@@ -17,27 +17,36 @@ using RetroFrame.Avalonia.Themes;
 namespace RetroFrame.Avalonia.Controls;
 
 /// <summary>
-/// The theme choices: the three mode buttons and the two columns of themes. Used in the theme picker's pop-up and in
-/// the Appearance section of the settings.
+/// The theme choices: the three mode buttons, a Light theme or Dark theme switch, and the themes as picture tiles in
+/// foldable groups. Used in the theme picker's pop-up and in the Appearance section of the settings.
 /// </summary>
 /// <remarks>
-/// UI style guide section 9. A click applies and saves at once. The Up and Down arrows move through a column.
+/// UI style guide section 9 (picture tiles: Ronny, 2026-12-04, drawing C). A click applies and saves at once. The arrow
+/// keys move between the tiles of a group, Enter or Space picks.
 /// </remarks>
 public sealed class ThemeChoices : UserControl
 {
+    /// <summary>
+    /// The width three tiles need side by side, with the gaps; the settings page uses it as its widest.
+    /// </summary>
+    public const double SideBySideWidth = 396;
+
+    // Tiles per row (guide section 9).
+    private const int PerRow = 3;
+
     private readonly Button _lightMode;
     private readonly Button _darkMode;
     private readonly Button _followMode;
+    private readonly Button _showLight;
+    private readonly Button _showDark;
     private readonly Border _lightBadge;
     private readonly Border _darkBadge;
-    private readonly List<ThemeRow> _rows = new List<ThemeRow>();
-    private readonly StackPanel _lightList = new StackPanel { Spacing = 2 };
-    private readonly StackPanel _darkList = new StackPanel { Spacing = 2 };
+    private readonly StackPanel _groups = new StackPanel { Spacing = 10, Name = "ThemeGroups" };
+    private readonly TextBlock _footer = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+    private readonly List<ThemeTile> _tiles = new List<ThemeTile>();
 
-    private readonly Grid _columns;
-    private readonly Control _light;
-    private readonly Control _dark;
-    private bool _stacked;
+    // Which list is shown: true for the light themes. Starts on the one in use.
+    private bool _lightShown;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ThemeChoices"/> class.
@@ -55,64 +64,43 @@ public sealed class ThemeChoices : UserControl
         modes.Children.Add(_darkMode);
         modes.Children.Add(_followMode);
 
+        // The switch: which list of themes is shown. The one in use carries the "Active" badge.
         _lightBadge = Badge();
         _darkBadge = Badge();
-        _columns = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,*"), RowDefinitions = new RowDefinitions("Auto,Auto") };
-        _light = Column("Light theme", _lightBadge, true);
-        _light.Name = "LightThemes";
-        _dark = Column("Dark theme", _darkBadge, false);
-        _dark.Name = "DarkThemes";
-        Grid columns = _columns;
-        columns.Children.Add(_light);
-        columns.Children.Add(_dark);
-        Stack(false);
+        _showLight = ListButton("Light theme", "LightThemes", _lightBadge, true);
+        _showDark = ListButton("Dark theme", "DarkThemes", _darkBadge, false);
+        StackPanel lists = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        lists.Classes.Add("theme-list-switch");
+        lists.Children.Add(_showLight);
+        lists.Children.Add(_showDark);
 
         Border line = new Border { Height = 1 };
         line.Classes.Add("divider");
 
+        _footer.Classes.Add("secondary");
+        Button edit = new Button { Content = "Edit themes...", Name = "EditThemes", Padding = new Thickness(4, 0), MinWidth = 0 };
+        edit.Classes.Add("link");
+        edit.Click += (_, _) => EditThemesRequested?.Invoke();
+        DockPanel footer = new DockPanel();
+        DockPanel.SetDock(edit, Dock.Right);
+        footer.Children.Add(edit);
+        footer.Children.Add(_footer);
+
         StackPanel body = new StackPanel { Spacing = 12 };
         body.Children.Add(modes);
         body.Children.Add(line);
-        body.Children.Add(columns);
+        body.Children.Add(lists);
+        body.Children.Add(_groups);
+        body.Children.Add(footer);
         Content = body;
         KeyDown += OnChoiceKeyDown;
 
         // Not subscribed here: the theme manager lives for ever, and a handler added before the control is on screen
         // was never taken off again, so a picker that was built but never shown kept its whole window alive (found by
         // RetroCore's test that a closed main window is released). OnAttachedToVisualTree subscribes.
+        _lightShown = !ThemeManager.Instance.IsDarkInUse;
+        Fill();
         Show();
-    }
-
-
-    /// <summary>
-    /// The width the two theme columns need side by side (two of 192 and the 12 between); below it they stack.
-    /// </summary>
-    public const double SideBySideWidth = 396;
-
-    /// <inheritdoc/>
-    /// <remarks>
-    /// The two theme columns stand side by side when they fit, and one under the other when they do not (RetroTerm's
-    /// settings in an 800-wide window cut the dark column off, its B44).
-    /// </remarks>
-    protected override Size MeasureOverride(Size availableSize)
-    {
-        // The columns share the width and squeeze their names rather than say they do not fit, so the width they were
-        // drawn for decides, not what they report.
-        Stack(availableSize.Width < SideBySideWidth);
-        return base.MeasureOverride(availableSize);
-    }
-
-    // Side by side, or the dark column under the light one.
-    private void Stack(bool under)
-    {
-        if (_stacked == under && Grid.GetColumn(_dark) == (under ? 0 : 2))
-            return;
-        _stacked = under;
-        Grid.SetColumn(_dark, under ? 0 : 2);
-        Grid.SetRow(_dark, under ? 1 : 0);
-        Grid.SetColumnSpan(_light, under ? 3 : 1);
-        Grid.SetColumnSpan(_dark, under ? 3 : 1);
-        _dark.Margin = under ? new Thickness(0, 12, 0, 0) : default;
     }
 
     /// <summary>
@@ -132,6 +120,16 @@ public sealed class ThemeChoices : UserControl
     public delegate void ModePicked(ThemeMode mode);
 
     /// <summary>
+    /// Asks the app to open the theme editor.
+    /// </summary>
+    public delegate void EditThemes();
+
+    /// <summary>
+    /// Occurs when "+ New theme" or "Edit themes..." is clicked; the app opens its theme editor (Settings, Appearance).
+    /// </summary>
+    public event EditThemes? EditThemesRequested;
+
+    /// <summary>
     /// Gets or sets what a click on a theme does, for an app that runs its own named command (UI style guide section
     /// 13); null applies and saves the theme directly.
     /// </summary>
@@ -141,6 +139,22 @@ public sealed class ThemeChoices : UserControl
     /// Gets or sets what a click on a mode button does; null sets the mode directly.
     /// </summary>
     public ModePicked? PickMode { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the light themes are shown (true) or the dark ones; it starts on the list in use.
+    /// </summary>
+    public bool LightShown
+    {
+        get => _lightShown;
+        set
+        {
+            if (_lightShown == value)
+                return;
+            _lightShown = value;
+            Fill();
+            Show();
+        }
+    }
 
     /// <inheritdoc/>
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -159,15 +173,17 @@ public sealed class ThemeChoices : UserControl
         ThemeManager.Instance.UserThemeChanged -= OnUserThemeChanged;
         ThemeManager.Instance.UserThemeChanged += OnUserThemeChanged;
 
-        // Themes may have come or gone while it was off screen.
-        OnUserThemeChanged(string.Empty, UserThemeChange.Changed);
+        // Themes may have come or gone while it was off screen; it opens on the list in use.
+        _lightShown = !ThemeManager.Instance.IsDarkInUse;
+        Fill();
+        Show();
     }
 
     private static Border Badge()
     {
         TextBlock text = new TextBlock { Text = "Active", FontSize = 11 };
         text.Classes.Add("on-accent");
-        Border badge = new Border { Child = text, Padding = new Thickness(6, 1), CornerRadius = new CornerRadius(6) };
+        Border badge = new Border { Child = text, Padding = new Thickness(6, 1), CornerRadius = new CornerRadius(6), VerticalAlignment = VerticalAlignment.Center };
         badge.Classes.Add("accent-badge");
         return badge;
     }
@@ -182,51 +198,108 @@ public sealed class ThemeChoices : UserControl
         return b;
     }
 
-    private Control Column(string title, Border badge, bool lightColumn)
+    private Button ListButton(string title, string id, Border badge, bool light)
     {
-        TextBlock heading = new TextBlock { Text = title, FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-        heading.Classes.Add("secondary");
-        StackPanel head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        head.Children.Add(heading);
-        head.Children.Add(badge);
-
-        // The rows are buttons: the Up and Down arrows move the focus inside the column (OnPanelKeyDown), Enter or
-        // Space presses the focused row, which picks it.
-        StackPanel list = lightColumn ? _lightList : _darkList;
-        Fill(list, lightColumn);
-
-        StackPanel column = new StackPanel { Spacing = 8 };
-        column.Children.Add(head);
-        column.Children.Add(list);
-        return column;
+        StackPanel content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        content.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(badge);
+        Button b = new Button { Content = content, Name = id, MinWidth = 0 };
+        b.Classes.Add("list-choice");
+        AutomationProperties.SetName(b, title);
+        b.Click += (_, _) => LightShown = light;
+        return b;
     }
 
-    // The rows of one column, from the theme list as it is now.
-    private void Fill(StackPanel list, bool lightColumn)
+    // The groups and tiles of the list shown, from the theme list as it is now. A group with no theme in this list is
+    // left out, except Your themes, which always ends with the "+ New theme" tile.
+    private void Fill()
     {
+        _tiles.Clear();
+        _groups.Children.Clear();
         IReadOnlyList<ThemeDefinition> themes = ThemeManager.Instance.Themes;
-        for (int i = 0; i < themes.Count; i++)
+        string[] groups = ThemeGroups.All;
+        for (int g = 0; g < groups.Length; g++)
         {
-            if (themes[i].IsLight != lightColumn)
+            string group = groups[g];
+            WrapPanel tiles = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 6, Name = "Tiles_" + Safe(group) };
+            int count = 0;
+            for (int i = 0; i < themes.Count; i++)
+            {
+                if (themes[i].IsLight != _lightShown || themes[i].Group != group)
+                    continue;
+                ThemeTile tile = new ThemeTile(this, themes[i]);
+                _tiles.Add(tile);
+                tiles.Children.Add(tile.Button);
+                count++;
+            }
+
+            bool yours = group == ThemeGroups.Yours;
+            if (count == 0 && !yours)
                 continue;
-            ThemeRow row = new ThemeRow(this, themes[i].Id, themes[i].DisplayName);
-            _rows.Add(row);
-            list.Children.Add(row.Button);
+            if (yours)
+                tiles.Children.Add(NewThemeTile());
+            _groups.Children.Add(Group(group, count, tiles));
         }
     }
 
-    // A user theme was made, renamed or deleted: both columns are filled again.
+    // One group: a header button with the name, the count and a fold arrow, and its tiles under it.
+    private Control Group(string group, int count, WrapPanel tiles)
+    {
+        bool folded = ThemeManager.Instance.IsGroupFolded(group);
+        tiles.IsVisible = !folded;
+        global::Avalonia.Controls.Shapes.Path arrow = LineIcons.Make(folded ? LineIcons.ChevronRight : LineIcons.ChevronDown);
+        TextBlock name = new TextBlock { Text = group, FontSize = 12, FontWeight = global::Avalonia.Media.FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock number = new TextBlock { Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Name = "Count_" + Safe(group) };
+        number.Classes.Add("secondary");
+        StackPanel headContent = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        headContent.Children.Add(arrow);
+        headContent.Children.Add(name);
+        headContent.Children.Add(number);
+        Button head = new Button { Content = headContent, Name = "Group_" + Safe(group), MinWidth = 0, Padding = new Thickness(2) };
+        head.Classes.Add("group-head");
+        AutomationProperties.SetName(head, group);
+        head.Click += (_, _) =>
+        {
+            bool fold = tiles.IsVisible;
+            tiles.IsVisible = !fold;
+            arrow.Data = global::Avalonia.Media.Geometry.Parse(fold ? LineIcons.ChevronRight : LineIcons.ChevronDown);
+            ThemeManager.Instance.SetGroupFolded(group, fold);
+        };
+        StackPanel part = new StackPanel { Spacing = 6 };
+        part.Children.Add(head);
+        part.Children.Add(tiles);
+        return part;
+    }
+
+    // The dashed tile at the end of Your themes; it opens the theme editor.
+    private Button NewThemeTile()
+    {
+        StackPanel content = new StackPanel { Spacing = 4, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        global::Avalonia.Controls.Shapes.Path plus = LineIcons.Make(LineIcons.Plus);
+        plus.HorizontalAlignment = HorizontalAlignment.Center;
+        content.Children.Add(plus);
+        content.Children.Add(new TextBlock { Text = "New theme", FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center });
+        Button b = new Button { Content = content, Name = "NewThemeTile", Width = ThemeTile.Width, Height = ThemeTile.Height, MinWidth = 0 };
+        b.Classes.Add("new-theme-tile");
+        AutomationProperties.SetName(b, "New theme");
+        b.Click += (_, _) => EditThemesRequested?.Invoke();
+        return b;
+    }
+
+    // A group name as part of a control name: letters only.
+    private static string Safe(string group)
+    {
+        return group.Replace(" ", string.Empty, System.StringComparison.Ordinal);
+    }
+
+    // A user theme was made, renamed, moved or deleted: the tiles are made again.
     private void OnUserThemeChanged(string themeId, UserThemeChange change)
     {
-        _rows.Clear();
-        _lightList.Children.Clear();
-        _darkList.Children.Clear();
-        Fill(_lightList, true);
-        Fill(_darkList, false);
+        Fill();
         Show();
     }
 
-    // Shows the current choice: chosen mode, the selected name in each column, the active column and its check.
+    // Shows the current choice: chosen mode, which list is shown, the badge on the list in use, the chosen tiles.
     private void Show()
     {
         ThemeManager tm = ThemeManager.Instance;
@@ -236,13 +309,11 @@ public sealed class ThemeChoices : UserControl
         bool dark = tm.IsDarkInUse;
         _lightBadge.IsVisible = !dark;
         _darkBadge.IsVisible = dark;
-        for (int i = 0; i < _rows.Count; i++)
-        {
-            ThemeRow row = _rows[i];
-            bool selected = row.Id == tm.LightThemeId || row.Id == tm.DarkThemeId;
-            row.Button.Classes.Set("chosen", selected);
-            row.Check.IsVisible = row.Id == tm.ActiveThemeId;
-        }
+        _showLight.Classes.Set("chosen", _lightShown);
+        _showDark.Classes.Set("chosen", !_lightShown);
+        for (int i = 0; i < _tiles.Count; i++)
+            _tiles[i].Button.Classes.Set("chosen", _tiles[i].Id == tm.LightThemeId || _tiles[i].Id == tm.DarkThemeId);
+        _footer.Text = (_lightShown ? "Light" : "Dark") + " themes, " + _tiles.Count + " shown";
     }
 
     private void ChooseMode(ThemeMode mode)
@@ -268,49 +339,77 @@ public sealed class ThemeChoices : UserControl
 
     private void OnChoiceKeyDown(object? sender, KeyEventArgs e)
     {
-        // Up and Down move the focus to the next name in the same column, stopping at the ends.
-        if ((e.Key == Key.Up || e.Key == Key.Down) && e.Source is Control source)
+        // Left and Right move to the next tile in the group, Up and Down a row; they stop at the group's ends.
+        int step = e.Key switch
         {
-            Button? row = source as Button ?? source.FindAncestorOfType<Button>();
-            if (row == null || !row.Classes.Contains("theme-row") || row.Parent is not Panel list)
-                return;
-            int index = list.Children.IndexOf(row) + (e.Key == Key.Down ? 1 : -1);
-            if (index >= 0 && index < list.Children.Count)
-                list.Children[index].Focus(NavigationMethod.Directional);
-            e.Handled = true;
-        }
+            Key.Left => -1,
+            Key.Right => 1,
+            Key.Up => -PerRow,
+            Key.Down => PerRow,
+            _ => 0,
+        };
+        if (step == 0 || e.Source is not Control source)
+            return;
+        Button? tile = source as Button ?? source.FindAncestorOfType<Button>();
+        if (tile == null || tile.Parent is not WrapPanel list)
+            return;
+        int index = list.Children.IndexOf(tile) + step;
+        if (index >= 0 && index < list.Children.Count)
+            list.Children[index].Focus(NavigationMethod.Directional);
+        e.Handled = true;
     }
 
-    // One theme name in a column: a full-width button with the name and a check mark at the right.
-    private sealed class ThemeRow
+    // One theme as a tile: a tiny picture of the app in that theme (side panel, two text lines, an accent bar) with the
+    // theme's name under it. The picture's colours come from that theme's palette on purpose, not from the theme in
+    // use: it is a preview of the theme (a written exception to "colours from the theme", guide section 9).
+    private sealed class ThemeTile
     {
-        public ThemeRow(ThemeChoices owner, string id, string name)
+        public const double Width = 124;
+
+        public const double Height = 86;
+
+        public ThemeTile(ThemeChoices owner, ThemeDefinition theme)
         {
-            Id = id;
-            Check = LineIcons.Make(LineIcons.Check);
-            Check.Classes.Add("accent-icon");
-            TextBlock text = new TextBlock { Text = name, FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
-            Grid content = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-            Grid.SetColumn(Check, 1);
-            content.Children.Add(text);
-            content.Children.Add(Check);
-            Button = new Button
+            Id = theme.Id;
+            Palette p = theme.Palette;
+            Grid picture = new Grid { ColumnDefinitions = new ColumnDefinitions("26,*"), Height = 48 };
+            Border side = new Border { Background = Brush(p.SidePanel, p.Panel), CornerRadius = new CornerRadius(4, 0, 0, 4) };
+            picture.Children.Add(side);
+            StackPanel lines = new StackPanel { Spacing = 5, Margin = new Thickness(8, 9, 8, 0) };
+            lines.Children.Add(new Border { Height = 4, Width = 52, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(2), Background = Brush(p.Text, p.Text) });
+            lines.Children.Add(new Border { Height = 4, Width = 38, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(2), Background = Brush(p.TextSecondary, p.Text) });
+            lines.Children.Add(new Border { Height = 6, Width = 26, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(3), Background = Brush(p.Accent, p.Accent), Margin = new Thickness(0, 3, 0, 0) });
+            Grid.SetColumn(lines, 1);
+            picture.Children.Add(lines);
+            Border screen = new Border
             {
-                Content = content,
-                Name = "Theme_" + id,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                MinWidth = 0,
+                Child = picture,
+                Background = Brush(p.Window, p.Window),
+                BorderBrush = Brush(p.Line, p.Line),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                ClipToBounds = true,
             };
-            Button.Classes.Add("theme-row");
-            AutomationProperties.SetName(Button, name);
-            Button.Click += (_, _) => owner.ChooseTheme(id);
+            TextBlock name = new TextBlock { Text = theme.DisplayName, FontSize = 11, TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center };
+            StackPanel content = new StackPanel { Spacing = 5 };
+            content.Children.Add(screen);
+            content.Children.Add(name);
+            Button = new Button { Content = content, Name = "Theme_" + theme.Id, Width = Width, Height = Height, MinWidth = 0 };
+            Button.Classes.Add("theme-tile");
+            ToolTip.SetTip(Button, theme.DisplayName);
+            AutomationProperties.SetName(Button, theme.DisplayName);
+            Button.Click += (_, _) => owner.ChooseTheme(theme.Id);
         }
 
         public string Id { get; }
 
         public Button Button { get; }
 
-        public global::Avalonia.Controls.Shapes.Path Check { get; }
+        // A palette colour as a brush; an empty colour falls back to another colour of the same theme.
+        private static global::Avalonia.Media.IBrush Brush(string colour, string fallback)
+        {
+            string c = string.IsNullOrEmpty(colour) ? fallback : colour;
+            return new global::Avalonia.Media.SolidColorBrush(global::Avalonia.Media.Color.Parse(string.IsNullOrEmpty(c) ? "#808080" : c));
+        }
     }
 }

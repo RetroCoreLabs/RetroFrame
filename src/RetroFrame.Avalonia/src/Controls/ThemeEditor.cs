@@ -30,6 +30,9 @@ namespace RetroFrame.Avalonia.Controls;
 public sealed class ThemeEditor : UserControl
 {
     private readonly ComboBox _pick;
+
+    // The New theme button, focused when the picker's "+ New theme" tile is clicked.
+    private readonly Button _new;
     private readonly ComboBox _from;
     private readonly Button _rename;
     private readonly Button _delete;
@@ -63,6 +66,7 @@ public sealed class ThemeEditor : UserControl
         _from = new ComboBox { Name = "ThemeEditorFrom", MinWidth = 180 };
         AutomationProperties.SetName(_from, "Start a new theme from");
         Button create = new Button { Content = "New theme...", Name = "ThemeEditorNew" };
+        _new = create;
         create.Click += async (_, _) => await CreateAsync();
         WrapPanel make = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
         make.Children.Add(fromLabel);
@@ -123,6 +127,14 @@ public sealed class ThemeEditor : UserControl
     /// Gets the theme being changed now; null when none.
     /// </summary>
     public string? EditingId => _pick.SelectedIndex >= 0 && _pick.SelectedIndex < _ids.Count ? _ids[_pick.SelectedIndex] : null;
+
+    /// <summary>
+    /// Puts the focus on the New theme button, so the user can make a theme straight away.
+    /// </summary>
+    public void FocusNew()
+    {
+        _new.Focus();
+    }
 
     /// <summary>
     /// Picks a user theme to change (for an app's MCP server and tests).

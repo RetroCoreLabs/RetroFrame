@@ -59,6 +59,12 @@ public sealed class ThemeDefinition
     public Palette Palette { get; }
 
     /// <summary>
+    /// Gets the group the picker shows the theme in: <see cref="ThemeGroups.Retro"/>, <see cref="ThemeGroups.Modern"/>,
+    /// <see cref="ThemeGroups.Accessible"/> or <see cref="ThemeGroups.Yours"/> (UI style guide section 9).
+    /// </summary>
+    public string Group { get; init; } = ThemeGroups.Modern;
+
+    /// <summary>
     /// Gets a value indicating whether this is a light theme (listed under Light in the picker).
     /// </summary>
     public bool IsLight

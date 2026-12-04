@@ -52,6 +52,12 @@ public sealed partial class ThemeManager
     // The fourth part of the saved line while coloured icons are off.
     private const string PlainIcons = "PlainIcons";
 
+    // Marks the folded groups in the saved line: "Folded=Retro|Modern".
+    private const string FoldedMark = "Folded=";
+
+    // The picker's groups the user has folded.
+    private readonly System.Collections.Generic.List<string> _folded = new System.Collections.Generic.List<string>();
+
     private readonly List<ThemeDefinition> _themes = new List<ThemeDefinition>();
     private Application? _app;
     private ThemeSaver? _save;
@@ -140,7 +146,47 @@ public sealed partial class ThemeManager
     /// Gets the whole choice as the one line that is saved: mode, light theme and dark theme, and a fourth part
     /// <c>PlainIcons</c> only while coloured icons are off.
     /// </summary>
-    public string SavedChoice => Mode + ";" + LightThemeId + ";" + DarkThemeId + (ColouredIcons ? string.Empty : ";" + PlainIcons);
+    public string SavedChoice => Mode + ";" + LightThemeId + ";" + DarkThemeId + (ColouredIcons ? string.Empty : ";" + PlainIcons)
+        + (_folded.Count == 0 ? string.Empty : ";" + FoldedMark + string.Join("|", _folded));
+
+    /// <summary>
+    /// Gets whether a group of the theme picker is folded; the choice is saved with the theme choice.
+    /// </summary>
+    /// <param name="group">
+    /// The group, one of <see cref="ThemeGroups.All"/>.
+    /// </param>
+    /// <returns>
+    /// True when folded.
+    /// </returns>
+    public bool IsGroupFolded(string group)
+    {
+        return _folded.Contains(group);
+    }
+
+    /// <summary>
+    /// Folds or opens a group of the theme picker, and saves it.
+    /// </summary>
+    /// <param name="group">
+    /// The group.
+    /// </param>
+    /// <param name="folded">
+    /// True to fold it.
+    /// </param>
+    /// <param name="persist">
+    /// False in a test, so the user's real settings are not written.
+    /// </param>
+    public void SetGroupFolded(string group, bool folded, bool persist = true)
+    {
+        bool now = _folded.Contains(group);
+        if (now == folded)
+            return;
+        if (folded)
+            _folded.Add(group);
+        else
+            _folded.Remove(group);
+        if (persist)
+            _save?.Invoke(SavedChoice);
+    }
 
     /// <summary>
     /// Puts every theme's brushes into the app and applies the saved choice.
@@ -298,9 +344,19 @@ public sealed partial class ThemeManager
             return;
 
         string[] parts = saved.Split(';');
-        if (parts.Length == 3 || parts.Length == 4)
+        if (parts.Length >= 3 && parts.Length <= 5)
         {
-            ColouredIcons = parts.Length == 3 || parts[3] != PlainIcons;
+            // After the three fixed parts: PlainIcons and the folded groups, each optional, in that order.
+            ColouredIcons = true;
+            _folded.Clear();
+            for (int p = 3; p < parts.Length; p++)
+            {
+                if (parts[p] == PlainIcons)
+                    ColouredIcons = false;
+                else if (parts[p].StartsWith(FoldedMark, StringComparison.Ordinal))
+                    _folded.AddRange(parts[p].Substring(FoldedMark.Length).Split('|', StringSplitOptions.RemoveEmptyEntries));
+            }
+
             if (Enum.TryParse(parts[0], out ThemeMode mode))
                 Mode = mode;
             ThemeDefinition? light = Find(parts[1]);
@@ -621,7 +677,7 @@ public sealed partial class ThemeManager
             FaultBackground = "#220000",
             Fault = "#FF3300",
             FaultText = "#FF6644",
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("AmberCrt", "Amber CRT", new ThemeVariant("AmberCrt", ThemeVariant.Dark), new Palette
         {
@@ -644,7 +700,7 @@ public sealed partial class ThemeManager
             FaultBackground = "#220000",
             Fault = "#FF3300",
             FaultText = "#FF6644",
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("Synthwave", "Synthwave '84", new ThemeVariant("Synthwave", ThemeVariant.Dark), new Palette
         {
@@ -707,7 +763,7 @@ public sealed partial class ThemeManager
                 Pink = "#FFE3F2",
                 Slate = "#EEF1F4",
             },
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("WhitePhosphor", "White Phosphor", new ThemeVariant("WhitePhosphor", ThemeVariant.Dark), new Palette
         {
@@ -733,7 +789,7 @@ public sealed partial class ThemeManager
             FaultText = "#F6B5AE",
             Screen = "#070B0F",
             Hover = "#17202B",
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("GraphiteCube", "Graphite Cube", new ThemeVariant("GraphiteCube", ThemeVariant.Dark), new Palette
         {
@@ -759,7 +815,7 @@ public sealed partial class ThemeManager
             FaultText = "#F4A9A6",
             Screen = "#000000",
             Hover = "#363636",
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("Teletext", "Teletext", new ThemeVariant("Teletext", ThemeVariant.Dark), new Palette
         {
@@ -785,7 +841,7 @@ public sealed partial class ThemeManager
             FaultText = "#FF9C9C",
             Screen = "#000000",
             Hover = "#141826",
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("Ready", "Ready.", new ThemeVariant("Ready", ThemeVariant.Dark), new Palette
         {
@@ -811,7 +867,7 @@ public sealed partial class ThemeManager
             FaultText = "#FFB8B8",
             Screen = "#352879",
             Hover = "#352A85",
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("Platinum", "Platinum", new ThemeVariant("Platinum", ThemeVariant.Light), new Palette
         {
@@ -848,7 +904,7 @@ public sealed partial class ThemeManager
                 Pink = "#B0216F",
                 Slate = "#4F5966",
             },
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("BeigeBox", "Beige Box", new ThemeVariant("BeigeBox", ThemeVariant.Light), new Palette
         {
@@ -885,7 +941,7 @@ public sealed partial class ThemeManager
                 Pink = "#B0216F",
                 Slate = "#4F5966",
             },
-        }));
+        }) { Group = ThemeGroups.Retro });
 
         _themes.Add(new ThemeDefinition("MidnightInk", "Midnight Ink", new ThemeVariant("MidnightInk", ThemeVariant.Dark), new Palette
         {
@@ -1099,6 +1155,6 @@ public sealed partial class ThemeManager
                 Pink = "#FFE3F2",
                 Slate = "#EEF1F4",
             },
-        }));
+        }) { Group = ThemeGroups.Accessible });
     }
 }

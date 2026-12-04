@@ -156,18 +156,22 @@ public class SettingsTabTests
             Assert.That(gap, Is.EqualTo(16).Within(0.5));
             Control light = Named<Control>(window, "LightThemes");
             Control dark = Named<Control>(window, "DarkThemes");
-            Assert.That(dark.TranslatePoint(default, window)!.Value.X, Is.GreaterThan(light.TranslatePoint(default, window)!.Value.X), "Wide: side by side");
+            Assert.That(dark.TranslatePoint(default, window)!.Value.X, Is.GreaterThan(light.TranslatePoint(default, window)!.Value.X), "The Light theme | Dark theme switch");
 
-            // RetroTerm's B44: in its 800-wide window (with its own side panel) the card had about 250 and the dark column
+            // RetroTerm's B44: in its 800-wide window (with its own side panel) the card had about 250 and the theme lists
             // went past the card's right edge. This frame has no side panel, so 640 gives the card that little room.
+            // The tiles wrap: no tile and no switch button may reach past the card.
             window.Width = 640;
             Dispatcher.UIThread.RunJobs();
-            Point lightAt = light.TranslatePoint(default, window)!.Value;
-            Point darkAt = dark.TranslatePoint(default, window)!.Value;
-            Assert.That(darkAt.X, Is.EqualTo(lightAt.X).Within(0.5), "Narrow: one under the other");
-            Assert.That(darkAt.Y, Is.GreaterThan(lightAt.Y));
             double cardRight = card.TranslatePoint(new Point(card.Bounds.Width, 0), window)!.Value.X;
-            Assert.That(darkAt.X + dark.Bounds.Width, Is.LessThanOrEqualTo(cardRight), "Nothing cut off");
+            Assert.That(dark.TranslatePoint(new Point(dark.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "The switch fits");
+            WrapPanel tiles = Named<WrapPanel>(window, "Tiles_Modern");
+            for (int i = 0; i < tiles.Children.Count; i++)
+            {
+                Control tile = tiles.Children[i];
+                Assert.That(tile.TranslatePoint(new Point(tile.Bounds.Width, 0), window)!.Value.X, Is.LessThanOrEqualTo(cardRight), "Nothing cut off: " + tile.Name);
+            }
+
             Save(window, "settings-narrow");
 
             // RetroTerm's B45: with about 108 for the card's content the third mode button was cut off.

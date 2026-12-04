@@ -135,6 +135,8 @@ public class ThemePickerTests
             Assert.That(FindInPopup<Button>(window, "ModeLight").Classes.Contains("chosen"), Is.True);
             Save(window, "picker-light");
 
+            Assert.That(FindInPopup<Button>(window, "LightThemes").Classes.Contains("chosen"), Is.True, "Opens on the list in use");
+            Click(FindInPopup<Button>(window, "DarkThemes"));
             Click(FindInPopup<Button>(window, "Theme_Nord"));
             Assert.That(tm.ActiveThemeId, Is.EqualTo("Nord"));
             Assert.That(tm.Mode, Is.EqualTo(ThemeMode.Dark));
@@ -152,6 +154,69 @@ public class ThemePickerTests
         }
         finally
         {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The tiles sit in their groups with counts; folding a group hides its tiles and is remembered by a new picker;
+    /// "+ New theme" asks the app for the editor and closes the pop-up; the arrow keys move between tiles.
+    /// </summary>
+    [AvaloniaTest]
+    public void Tiles_GroupsFoldNewThemeAndKeys()
+    {
+        ThemeManager tm = ThemeManager.Instance;
+        tm.SetMode(ThemeMode.Dark, persist: false);
+        tm.SetGroupFolded(ThemeGroups.Retro, false, persist: false);
+        ThemePickerButton picker = new ThemePickerButton { VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Bottom };
+        int asked = 0;
+        picker.EditThemesRequested += () => asked++;
+        Window window = new Window { Width = 600, Height = 720, Content = picker };
+        window.Show();
+        try
+        {
+            picker.Open();
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(FindInPopup<Button>(window, "DarkThemes").Classes.Contains("chosen"), Is.True, "Opens on the dark list in Dark mode");
+            WrapPanel retro = FindInPopup<WrapPanel>(window, "Tiles_Retro");
+            Assert.That(retro.Children.Contains(FindInPopup<Button>(window, "Theme_Teletext")), Is.True, "Teletext is Retro");
+            Assert.That(FindInPopup<WrapPanel>(window, "Tiles_Modern").Children.Contains(FindInPopup<Button>(window, "Theme_Nord")), Is.True, "Nord is Modern");
+            Assert.That(FindInPopup<WrapPanel>(window, "Tiles_Accessible").Children.Contains(FindInPopup<Button>(window, "Theme_HighContrast")), Is.True);
+            Assert.That(FindInPopup<TextBlock>(window, "Count_Retro").Text, Is.EqualTo(retro.Children.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+            Click(FindInPopup<Button>(window, "Group_Retro"));
+            Assert.That(retro.IsVisible, Is.False, "Folded");
+            Assert.That(tm.IsGroupFolded(ThemeGroups.Retro), Is.True, "Remembered");
+            Assert.That(tm.SavedChoice, Does.Contain("Folded=Retro"), "Saved with the choice");
+
+            Control first = FindInPopup<Button>(window, "Theme_" + ((Control)FindInPopup<WrapPanel>(window, "Tiles_Modern").Children[0]).Name!.Substring(6));
+            first.Focus();
+            first.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Right, Source = first });
+            Assert.That(FindInPopup<WrapPanel>(window, "Tiles_Modern").Children[1].IsFocused, Is.True, "Right moves to the next tile");
+
+            Click(FindInPopup<Button>(window, "NewThemeTile"));
+            Assert.That(asked, Is.EqualTo(1), "+ New theme asks for the editor");
+            Assert.That(picker.IsOpen, Is.False, "and the pop-up closes");
+
+            ThemeChoices again = new ThemeChoices();
+            Window second = new Window { Width = 500, Height = 700, Content = again };
+            second.Show();
+            Dispatcher.UIThread.RunJobs();
+            Control? folded = null;
+            System.Collections.Generic.List<global::Avalonia.Visual> all = new System.Collections.Generic.List<global::Avalonia.Visual>(global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(second));
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (all[i] is WrapPanel w && w.Name == "Tiles_Retro")
+                    folded = w;
+            }
+
+            Assert.That(folded, Is.Not.Null);
+            Assert.That(folded!.IsVisible, Is.False, "A new picker keeps the group folded");
+            second.Close();
+        }
+        finally
+        {
+            tm.SetGroupFolded(ThemeGroups.Retro, false, persist: false);
             window.Close();
         }
     }

@@ -225,6 +225,26 @@ public sealed partial class ThemeManager
     }
 
     /// <summary>
+    /// Puts a user theme in another group of the picker, and saves it in the theme's file.
+    /// </summary>
+    /// <param name="themeId">
+    /// A user theme.
+    /// </param>
+    /// <param name="group">
+    /// One of <see cref="ThemeGroups.All"/>.
+    /// </param>
+    public void SetUserThemeGroup(string themeId, string group)
+    {
+        ThemeDefinition theme = RequireUser(themeId);
+        if (System.Array.IndexOf(ThemeGroups.All, group) < 0)
+            throw new ArgumentException("There is no theme group " + group + ".", nameof(group));
+        ThemeDefinition moved = new ThemeDefinition(theme.Id, theme.DisplayName, theme.Variant, theme.Palette) { Group = group };
+        _themes[_themes.IndexOf(theme)] = moved;
+        Save(ToFile(moved), null);
+        UserThemeChanged?.Invoke(themeId, UserThemeChange.Changed);
+    }
+
+    /// <summary>
     /// Renames a user theme and its file; its id stays, so a saved choice still finds it.
     /// </summary>
     /// <param name="themeId">
@@ -238,7 +258,7 @@ public sealed partial class ThemeManager
         ThemeDefinition theme = RequireUser(themeId);
         CheckName(name, themeId);
         string old = theme.DisplayName;
-        ThemeDefinition renamed = new ThemeDefinition(theme.Id, name.Trim(), theme.Variant, theme.Palette);
+        ThemeDefinition renamed = new ThemeDefinition(theme.Id, name.Trim(), theme.Variant, theme.Palette) { Group = theme.Group };
         _themes[_themes.IndexOf(theme)] = renamed;
         Save(ToFile(renamed), old);
         UserThemeChanged?.Invoke(themeId, UserThemeChange.Changed);
@@ -333,7 +353,7 @@ public sealed partial class ThemeManager
     private void AddUser(UserThemeFile f)
     {
         ThemeVariant variant = new ThemeVariant(f.Id, f.Dark ? ThemeVariant.Dark : ThemeVariant.Light);
-        ThemeDefinition def = new ThemeDefinition(f.Id, f.Name, variant, f.Palette!);
+        ThemeDefinition def = new ThemeDefinition(f.Id, f.Name, variant, f.Palette!) { Group = string.IsNullOrEmpty(f.Group) ? ThemeGroups.Yours : f.Group };
         _themes.Add(def);
         _userIds.Add(f.Id);
         if (_app != null)
@@ -401,7 +421,7 @@ public sealed partial class ThemeManager
 
     private UserThemeFile ToFile(ThemeDefinition def)
     {
-        return new UserThemeFile { Id = def.Id, Name = def.DisplayName, Dark = !def.IsLight, Palette = def.Palette };
+        return new UserThemeFile { Id = def.Id, Name = def.DisplayName, Dark = !def.IsLight, Palette = def.Palette, Group = def.Group };
     }
 
     // Writes the file under its name; after a rename the old file goes. Written whole to a side file first, so a crash
@@ -430,5 +450,8 @@ public sealed partial class ThemeManager
         public bool Dark { get; set; }
 
         public Palette? Palette { get; set; }
+
+        // The picker group; missing in files written before groups existed, which then go in Your themes.
+        public string? Group { get; set; }
     }
 }

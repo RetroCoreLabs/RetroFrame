@@ -148,6 +148,13 @@ public sealed class SettingsTab : UserControl
                 ThemeManager.Instance.Apply(id);
         };
         appearance.Children.Add(_editor);
+
+        // "+ New theme" and "Edit themes..." in the tiles bring the editor into view, with its New button focused.
+        _choices.EditThemesRequested += () =>
+        {
+            _editor.BringIntoView();
+            _editor.FocusNew();
+        };
         _appearance = new SettingsSection { Title = AppearanceTitle, Content = appearance };
 
         SelectableTextBlock about = new SelectableTextBlock { Name = "SettingsAbout", TextWrapping = TextWrapping.Wrap };
