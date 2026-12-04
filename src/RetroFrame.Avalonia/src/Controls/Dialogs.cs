@@ -50,6 +50,32 @@ public static class Dialogs
     }
 
     /// <summary>
+    /// Shows a blocking question that has no window to belong to, centred on the screen: for the questions an app asks
+    /// at start, before its own window exists (a missing home folder).
+    /// </summary>
+    /// <param name="request">
+    /// What it asks.
+    /// </param>
+    /// <returns>
+    /// The words of the button pressed; null for the way out, Esc or the window's X.
+    /// </returns>
+    public static Task<string?> AskOnScreenAsync(DialogRequest request)
+    {
+        DialogWindow window = new DialogWindow(request)
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+
+            // With no owner it is the only window of the app, so it must be found in the taskbar.
+            ShowInTaskbar = true,
+        };
+        TaskCompletionSource<string?> done = new TaskCompletionSource<string?>();
+        window.Closed += (_, _) => done.TrySetResult(window.Answer == request.Cancel ? null : window.Answer);
+        s_open.Add(window);
+        window.Show();
+        return done.Task;
+    }
+
+    /// <summary>
     /// Says that something failed: the error sign, what failed and what to do, and a Close button.
     /// </summary>
     /// <param name="owner">

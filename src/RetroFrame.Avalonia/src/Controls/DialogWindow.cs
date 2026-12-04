@@ -171,7 +171,11 @@ public sealed class DialogWindow : Window
             if (main)
                 b.Classes.Add(danger ? "danger" : "accent");
             AutomationProperties.SetName(b, words2);
-            b.Click += (_, _) => Close(words2);
+            b.Click += (_, _) =>
+            {
+                Answer = words2;
+                Close(words2);
+            };
             _buttons.Add(b);
             row.Children.Add(b);
             return b;
@@ -240,6 +244,7 @@ public sealed class DialogWindow : Window
                 // As a person: a button that waits for a name cannot be pressed yet.
                 if (!_buttons[i].IsEnabled)
                     return false;
+                Answer = label;
                 Close(label);
                 return true;
             }
@@ -247,6 +252,11 @@ public sealed class DialogWindow : Window
 
         return false;
     }
+
+    /// <summary>
+    /// Gets the words of the button that closed the window; null while open, or when closed another way.
+    /// </summary>
+    internal string? Answer { get; private set; }
 
     /// <inheritdoc/>
     protected override void OnClosed(EventArgs e)
