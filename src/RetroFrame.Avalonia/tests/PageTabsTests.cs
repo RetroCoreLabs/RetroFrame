@@ -149,7 +149,7 @@ public class PageTabsTests
 
     /// <summary>
     /// The Tab style in Settings, Appearance changes every strip that follows it, at once, and is saved with the theme
-    /// choice; a strip whose app set its own look keeps it.
+    /// choice; no strip can keep a look of its own.
     /// </summary>
     [AvaloniaTest]
     public void TabStyleSetting_FollowedAndSaved()
@@ -158,11 +158,9 @@ public class PageTabsTests
         themes.Initialize(Application.Current!, null, null);
         themes.SetTabLook(TabLook.TwoLines, persist: false);
         PageTabs follows = new PageTabs();
-        PageTabs own = new PageTabs { Look = TabLook.TwoLines };
         SettingsTab settings = new SettingsTab();
         StackPanel both = new StackPanel();
         both.Children.Add(follows);
-        both.Children.Add(own);
         both.Children.Add(settings);
         Window window = new Window { Width = 900, Height = 700, Content = both };
         window.Show();
@@ -178,7 +176,6 @@ public class PageTabsTests
             Assert.That(themes.TabLook, Is.EqualTo(TabLook.Card));
             Assert.That(follows.Look, Is.EqualTo(TabLook.Card), "The strip follows the setting at once");
             Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.False, "Card: no detail line");
-            Assert.That(own.Look, Is.EqualTo(TabLook.TwoLines), "An app's own look stays");
             Assert.That(themes.SavedChoice, Does.Contain("CardTabs"), "Saved with the theme choice");
             Assert.That(Find<Button>(window, "TabLookCard").Classes.Contains("chosen"), Is.True, "The card choice shows as chosen");
             Window alone = new Window { Width = 420, Height = 160, Content = new TabLookChoices { Margin = new Thickness(12) } };
@@ -329,12 +326,12 @@ public class PageTabsTests
             tabs.Show("a");
             Save(window, "strip-light", themes, "Light");
             Save(window, "strip-dark", themes, "Dark");
-            tabs.Look = TabLook.Card;
+            RetroFrame.Avalonia.Themes.ThemeManager.Instance.SetTabLook(TabLook.Card, persist: false);
             Dispatcher.UIThread.RunJobs();
             Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.False, "Card tabs have no detail line");
             Assert.That(Find<ContentControl>(window, "TabIcon_b").Classes.Contains("tab-icon-box"), Is.False, "Card icons are not boxed");
             Save(window, "strip-card", themes, "Dark");
-            tabs.Look = TabLook.TwoLines;
+            RetroFrame.Avalonia.Themes.ThemeManager.Instance.SetTabLook(TabLook.TwoLines, persist: false);
             Dispatcher.UIThread.RunJobs();
             Assert.That(Find<TextBlock>(window, "TabDetail_a").IsVisible, Is.True, "Back to two lines");
             Assert.That(Find<ContentControl>(window, "TabIcon_b").Classes.Contains("tab-icon-box"), Is.True);

@@ -163,8 +163,6 @@ public class PageTabs : UserControl
 
     private TabLook _look = ThemeManager.Instance.TabLook;
 
-    // True once the app set Look itself; the strip then no longer follows the shared setting.
-    private bool _ownLook;
 
     private NewTab? _newTabHandlers;
 
@@ -282,23 +280,15 @@ public class PageTabs : UserControl
     public int Count => _tabs.Count;
 
     /// <summary>
-    /// Gets or sets how the tabs look (UI style guide section 1, Ronny 2026-12-04): two lines (the default; the icon in a
-    /// small rounded square, the name over the detail line) or card (icon and name on one line, no detail line). Each
-    /// app offers the choice in its settings and sets it here.
+    /// Gets how the tabs look (UI style guide section 1, Ronny 2026-12-04): two lines (the default; the icon in a
+    /// small rounded square, the name over the detail line) or card (icon and name on one line, no detail line).
     /// </summary>
     /// <remarks>
-    /// Until it is set, the strip follows the shared setting in Settings, Appearance (the theme manager's
-    /// <see cref="ThemeManager.TabLook"/>); setting it makes this strip keep its own look.
+    /// Every strip follows the ONE shared Tab style setting in Settings, Appearance (the theme manager's
+    /// <see cref="ThemeManager.TabLook"/>, changed with <see cref="ThemeManager.SetTabLook"/>). An app cannot give a
+    /// strip a look of its own: Ronny decided on 2026-12-05 that the setter is removed, so no app can override it.
     /// </remarks>
-    public TabLook Look
-    {
-        get => _look;
-        set
-        {
-            _ownLook = true;
-            UseLook(value);
-        }
-    }
+    public TabLook Look => _look;
 
     /// <summary>
     /// Gets the last right-click menu shown on a tab, for a test or an MCP command that answers it; null before any.
@@ -676,10 +666,10 @@ public class PageTabs : UserControl
         global::Avalonia.Threading.Dispatcher.UIThread.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
-    // The shared setting changed (it is saved with the theme choice): follow it unless the app set its own look.
+    // The shared setting changed (it is saved with the theme choice): follow it.
     private void OnThemeApplied(string themeId)
     {
-        if (!_ownLook && ThemeManager.Instance.TabLook != _look)
+        if (ThemeManager.Instance.TabLook != _look)
             UseLook(ThemeManager.Instance.TabLook);
     }
 
