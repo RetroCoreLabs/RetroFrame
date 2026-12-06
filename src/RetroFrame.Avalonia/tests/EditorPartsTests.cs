@@ -49,6 +49,8 @@ public class EditorPartsTests
     [TearDown]
     public void RemoveFolder()
     {
+        ThemeManager.Instance.RemoveAppColours("TestEditor");
+        ThemeManager.Instance.RemoveAppColours("EditorTest");
         ThemeManager.Instance.LoadUserThemes(Path.Combine(_folder, "empty"));
         if (Application.Current != null)
             ThemeManager.Instance.Initialize(Application.Current, _before, null);

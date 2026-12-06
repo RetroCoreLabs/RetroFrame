@@ -181,6 +181,28 @@ public sealed partial class ThemeManager
     }
 
     /// <summary>
+    /// Takes an app's colours away again (its fixed sets, its loaded user sets and its brushes); the user's files stay.
+    /// For a test that registered colours, so the next test starts clean.
+    /// </summary>
+    /// <param name="app">
+    /// The app's name.
+    /// </param>
+    public void RemoveAppColours(string app)
+    {
+        if (!_appFixed.TryGetValue(app, out Dictionary<AppColourKind, Dictionary<string, Color>>? sets))
+            return;
+        if (_app != null)
+        {
+            foreach (string role in sets[AppColourKind.Light].Keys)
+                _app.Resources.Remove(AppColourKey(role));
+        }
+
+        _appFixed.Remove(app);
+        _appUser.Remove(app);
+        AppColoursChanged?.Invoke();
+    }
+
+    /// <summary>
     /// Gets the colours an app's roles have now, for the theme in use.
     /// </summary>
     /// <param name="app">
