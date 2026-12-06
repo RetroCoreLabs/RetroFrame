@@ -231,6 +231,56 @@ public class EditorPartsTests
             new Dictionary<string, Color> { ["paper"] = hcPaper }));
     }
 
+    /// <summary>
+    /// The editor in Settings, Appearance shows the app's colours for the kind in use, a change makes the user's own set
+    /// for that kind, and "Use the standard colours" goes back.
+    /// </summary>
+    [AvaloniaTest]
+    public void AppColoursEditor_MakesAndClearsTheUserSet()
+    {
+        ThemeManager themes = ThemeManager.Instance;
+        themes.Initialize(Application.Current!, null, null);
+        themes.LoadUserThemes(_folder);
+        themes.RegisterAppColours(
+            "EditorTest",
+            new Dictionary<string, Color> { ["paper"] = Colors.White, ["ink"] = Colors.Black },
+            new Dictionary<string, Color> { ["paper"] = Colors.Black, ["ink"] = Colors.White },
+            new Dictionary<string, Color> { ["paper"] = Colors.Black, ["ink"] = Colors.Yellow });
+        themes.Apply("Nord", persist: false);
+        SettingsTab settings = new SettingsTab();
+        Window window = new Window { Width = 900, Height = 900, Content = settings };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            AppColoursEditor editor = Find<AppColoursEditor>(window, "AppColoursEditor");
+            Assert.That(editor.IsVisible, Is.True, "Shown once an app registered colours");
+            Assert.That(Find<ComboBox>(window, "AppColoursKind").SelectedIndex, Is.EqualTo(1), "Starts on the kind in use (dark)");
+            TextBox paper = Find<TextBox>(window, "AppColour_paper");
+            Assert.That(paper.Text, Is.EqualTo("#000000"));
+            Assert.That(Find<Button>(window, "AppColoursReset").IsEnabled, Is.False, "Nothing to reset yet");
+
+            paper.Text = "#203040";
+            paper.RaiseEvent(new global::Avalonia.Input.KeyEventArgs { RoutedEvent = global::Avalonia.Input.InputElement.KeyDownEvent, Key = global::Avalonia.Input.Key.Enter });
+            Assert.That(themes.HasUserAppColours("EditorTest", AppColourKind.Dark), Is.True, "A change makes the user's set");
+            Assert.That(Paper(ThemeManager.AppColourKey("paper")), Is.EqualTo(Color.Parse("#203040")), "Shown at once");
+
+            paper.Text = "not a colour";
+            paper.RaiseEvent(new global::Avalonia.Input.KeyEventArgs { RoutedEvent = global::Avalonia.Input.InputElement.KeyDownEvent, Key = global::Avalonia.Input.Key.Enter });
+            Assert.That(paper.Classes.Contains("error"), Is.True, "A wrong colour is marked, not saved");
+
+            Find<Button>(window, "AppColoursReset").RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(themes.HasUserAppColours("EditorTest", AppColourKind.Dark), Is.False);
+            Assert.That(paper.Text, Is.EqualTo("#000000"), "Back to the standard colours");
+            editor.BringIntoView();
+            Save(window, "app-colours-editor");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static Color Paper(string key)
     {
         Assert.That(Application.Current!.Resources.TryGetResource(key, null, out object? value), Is.True, key + " is a resource");

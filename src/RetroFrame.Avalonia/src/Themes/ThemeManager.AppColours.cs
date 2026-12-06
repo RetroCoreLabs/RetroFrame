@@ -66,6 +66,46 @@ public sealed partial class ThemeManager
         new Dictionary<string, Dictionary<AppColourKind, Dictionary<string, Color>>>(StringComparer.Ordinal);
 
     /// <summary>
+    /// Raised when an app registers its colours, or a user set is made, changed or removed, so an editor can show it.
+    /// </summary>
+    public event Action? AppColoursChanged;
+
+    /// <summary>
+    /// Gets the apps that registered colours, in the order they did.
+    /// </summary>
+    public IReadOnlyList<string> AppColourApps
+    {
+        get
+        {
+            List<string> apps = new List<string>(_appFixed.Count);
+            foreach (string app in _appFixed.Keys)
+                apps.Add(app);
+            return apps;
+        }
+    }
+
+    /// <summary>
+    /// Gets an app's colour role names, in the order its light set gave them.
+    /// </summary>
+    /// <param name="app">
+    /// The app's name.
+    /// </param>
+    /// <returns>
+    /// The role names; empty when the app registered none.
+    /// </returns>
+    public IReadOnlyList<string> AppColourRoles(string app)
+    {
+        List<string> roles = new List<string>();
+        if (_appFixed.TryGetValue(app, out Dictionary<AppColourKind, Dictionary<string, Color>>? sets))
+        {
+            foreach (string role in sets[AppColourKind.Light].Keys)
+                roles.Add(role);
+        }
+
+        return roles;
+    }
+
+    /// <summary>
     /// Gets the resource key of an app colour role's brush.
     /// </summary>
     /// <param name="role">
@@ -137,6 +177,7 @@ public sealed partial class ThemeManager
         _appFixed[app] = sets;
         LoadAppColourFiles(app);
         ApplyAppColours();
+        AppColoursChanged?.Invoke();
     }
 
     /// <summary>
@@ -223,6 +264,7 @@ public sealed partial class ThemeManager
         user[kind] = own;
         SaveAppColourFile(app, kind, own);
         ApplyAppColours();
+        AppColoursChanged?.Invoke();
     }
 
     /// <summary>
@@ -242,6 +284,7 @@ public sealed partial class ThemeManager
         if (file != null && File.Exists(file))
             File.Delete(file);
         ApplyAppColours();
+        AppColoursChanged?.Invoke();
     }
 
     /// <summary>

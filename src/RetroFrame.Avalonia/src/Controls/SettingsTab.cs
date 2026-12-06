@@ -154,6 +154,9 @@ public sealed class SettingsTab : UserControl
         };
         appearance.Children.Add(_editor);
 
+        // The user's own set of the app's colours (section 18); shown only when the app registered colours.
+        appearance.Children.Add(new AppColoursEditor { Name = "AppColoursEditor" });
+
         // "+ New theme" and "Edit themes..." in the tiles bring the editor into view, with its New button focused.
         _choices.EditThemesRequested += () =>
         {
