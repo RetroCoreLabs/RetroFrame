@@ -6,6 +6,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
 using RetroFrame.Storage;
@@ -216,6 +217,72 @@ public class AppFoldersTests
 
         // The real disk is read when no reader is given.
         Assert.That(new AppFolders("RetroTest", _root, _root, Path.Combine(_root, "Roaming")).CopyOld("discs", Path.Combine(_root, "real")).Outcome, Is.EqualTo(CopyOutcome.Copied));
+    }
+
+    /// <summary>
+    /// A file in the new copy is held open straight after the copy, as a virus scanner or the search indexer may
+    /// (BUGS.md B1, RetroCommander B6): the move still succeeds, because the copy goes straight to its place and is
+    /// never renamed (Ronny, 2026-12-06).
+    /// </summary>
+    [Test]
+    public void MoveHome_CopyHeldOpen_StillMoves()
+    {
+        AppFolders f = new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null, _ => long.MaxValue);
+        f.Create();
+        File.WriteAllText(Path.Combine(f.Home, "notes.txt"), "kept");
+        string big = Path.Combine(_root, "BigDrive", "RetroTest");
+        List<FileStream> held = new List<FileStream>();
+        f.Copied = copy => held.Add(new FileStream(Path.Combine(copy, "notes.txt"), FileMode.Open, FileAccess.Read, FileShare.Read));
+        try
+        {
+            MoveResult r = f.MoveHome(big);
+            Assert.That(r.Outcome, Is.EqualTo(MoveOutcome.Moved));
+            Assert.That(f.Home, Is.EqualTo(big));
+        }
+        finally
+        {
+            for (int i = 0; i < held.Count; i++)
+                held[i].Dispose();
+        }
+
+        Assert.That(File.ReadAllText(Path.Combine(big, "notes.txt")), Is.EqualTo("kept"));
+        Assert.That(Directory.Exists(big + ".copying"), Is.False, "No side folder");
+    }
+
+    /// <summary>
+    /// The same for an old folder copied once: a file held open in the copy does not stop it; a copy cut off half-way
+    /// (its mark left behind, as after a crash) is taken away and made again at the next start.
+    /// </summary>
+    [Test]
+    public void CopyOld_CopyHeldOpen_StillCopies_AndHalfCopyRedone()
+    {
+        AppFolders f = Folders();
+        Directory.CreateDirectory(Path.Combine(f.Old!, "discs"));
+        File.WriteAllText(Path.Combine(f.Old!, "discs", "a.img"), "123456");
+        List<FileStream> held = new List<FileStream>();
+        f.Copied = copy => held.Add(new FileStream(Path.Combine(copy, "a.img"), FileMode.Open, FileAccess.Read, FileShare.Read));
+        try
+        {
+            Assert.That(f.CopyOld("discs", f.Data).Outcome, Is.EqualTo(CopyOutcome.Copied));
+        }
+        finally
+        {
+            for (int i = 0; i < held.Count; i++)
+                held[i].Dispose();
+        }
+
+        Assert.That(File.ReadAllText(Path.Combine(f.Data, "discs", "a.img")), Is.EqualTo("123456"));
+
+        // A crash half-way: the folder is there but its mark says it is not finished.
+        string half = Path.Combine(f.Data, "half");
+        Directory.CreateDirectory(Path.Combine(f.Old!, "half"));
+        File.WriteAllText(Path.Combine(f.Old!, "half", "b.img"), "7890");
+        Directory.CreateDirectory(half);
+        File.WriteAllText(half + ".copying", string.Empty);
+        f.Copied = null;
+        Assert.That(f.CopyOld("half", f.Data).Outcome, Is.EqualTo(CopyOutcome.Copied), "A half copy is made again");
+        Assert.That(File.ReadAllText(Path.Combine(half, "b.img")), Is.EqualTo("7890"));
+        Assert.That(File.Exists(half + ".copying"), Is.False, "The mark is gone when the copy is complete");
     }
 
     private AppFolders Folders()

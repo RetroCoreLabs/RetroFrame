@@ -12,4 +12,7 @@
     <PackageTags>retro;folders;settings</PackageTags>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="RetroFrame.Avalonia.Tests" />
+  </ItemGroup>
 </Project>

@@ -122,6 +122,12 @@ public sealed class AppFolders
     public string AppName { get; }
 
     /// <summary>
+    /// Gets or sets what is called with the new copy's path straight after a copy is made, before it is checked; for a
+    /// test that holds a file in the copy open, as a virus scanner or the search indexer may (BUGS.md B1).
+    /// </summary>
+    internal Action<string>? Copied { get; set; }
+
+    /// <summary>
     /// Gets the data root: everything the app keeps, where the pointer says; the fixed folder when there is no pointer.
     /// </summary>
     public string Home { get; private set; }
@@ -334,20 +340,21 @@ public sealed class AppFolders
         if (needed > free)
             return new MoveResult(MoveOutcome.NotEnoughSpace, Home, needed, free);
 
-        string side = folder + ".copying";
-        DeleteSide(side);
+        // Copied straight into its place, never under a side name and renamed (Ronny, 2026-12-06): a rename straight
+        // after the copy was refused now and then while something outside the program (a virus scanner or the search
+        // indexer, not proved) still had a just-copied file open (BUGS.md B1, RetroCommander B6). The safety stays: the
+        // new place is used only after the copy is checked, and a failed copy is taken away again. The folder was
+        // absent or empty (checked above), so taking it away loses nothing.
         try
         {
-            CopyFolder(Home, side);
-            if (FolderSize(side) != needed)
+            CopyFolder(Home, folder);
+            Copied?.Invoke(folder);
+            if (FolderSize(folder) != needed)
                 throw new IOException("The copy of " + Home + " is not the same size as the original.");
-            if (Directory.Exists(folder))
-                Directory.Delete(folder);
-            Directory.Move(side, folder);
         }
         catch (IOException)
         {
-            DeleteSide(side);
+            DeleteSide(folder);
             throw;
         }
 
@@ -362,8 +369,8 @@ public sealed class AppFolders
     /// <remarks>
     /// Before copying, the size of what is copied is measured against the free space at the new place. When it does
     /// not fit, nothing is copied and the result says to keep using the old place; the app says so on screen (RetroCore
-    /// had 33 GB of files and 22.6 GB free). The copy goes to a side name first and gets its real name only when it is
-    /// complete, so a copy that fails half-way never looks like a finished one; the half is taken away again.
+    /// had 33 GB of files and 22.6 GB free). The copy goes straight to its real name with a mark file beside it until it is
+    /// complete, so a copy that fails or is cut off half-way never looks like a finished one; the half is taken away again.
     /// </remarks>
     /// <param name="name">
     /// The file or folder name inside <see cref="Old"/>: "ui-settings.json".
@@ -377,6 +384,14 @@ public sealed class AppFolders
     public CopyResult CopyOld(string name, string toFolder)
     {
         string to = Path.Combine(toFolder, name);
+
+        // A copy cut off half-way (its mark is still there): taken away, and made again below.
+        if (File.Exists(to + ".copying"))
+        {
+            DeleteSide(to);
+            DeleteSide(to + ".copying");
+        }
+
         if (File.Exists(to) || Directory.Exists(to))
             return new CopyResult(name, CopyOutcome.AlreadyThere, to, to, 0, 0);
         if (Old == null)
@@ -391,27 +406,34 @@ public sealed class AppFolders
         if (needed > free)
             return new CopyResult(name, CopyOutcome.NotEnoughSpace, to, from, needed, free);
 
-        string side = to + ".copying";
-        DeleteSide(side);
+        // Copied straight to its real name, never renamed (BUGS.md B1: a rename straight after the copy was refused
+        // now and then). An empty mark file "<name>.copying" stands beside it while it is copied, so a copy cut off by
+        // a crash never looks finished: the mark is still there at the next start, and the half copy is made again
+        // (see the top of this method).
+        string mark = to + ".copying";
         try
         {
             Directory.CreateDirectory(toFolder);
+            File.WriteAllText(mark, string.Empty);
             if (file)
             {
-                File.Copy(from, side, overwrite: false);
-                File.Move(side, to);
+                File.Copy(from, to, overwrite: false);
+                Copied?.Invoke(to);
             }
             else
             {
-                CopyFolder(from, side);
-                Directory.Move(side, to);
+                CopyFolder(from, to);
+                Copied?.Invoke(to);
             }
+
+            File.Delete(mark);
         }
         catch (IOException)
         {
             // A full disk or a locked file part-way: the half copy goes, the old place stays in use, and the error is
             // passed on so the app can say what happened.
-            DeleteSide(side);
+            DeleteSide(to);
+            DeleteSide(mark);
             throw;
         }
 
