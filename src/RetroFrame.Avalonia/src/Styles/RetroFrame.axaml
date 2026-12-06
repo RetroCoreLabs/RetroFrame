@@ -436,6 +436,15 @@
     <Setter Property="Padding" Value="8,8,0,0"/>
     <Setter Property="Margin" Value="0,8,0,0"/>
   </Style>
+  <!-- The description's upper edge (SideMenu): drawn as nothing, it only takes the drag. -->
+  <Style Selector="Thumb.nav-description-edge">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"/>
+      </ControlTemplate>
+    </Setter>
+  </Style>
   <Style Selector="Border.side-panel.narrow TextBlock.nav-group">
     <Setter Property="IsVisible" Value="False"/>
   </Style>

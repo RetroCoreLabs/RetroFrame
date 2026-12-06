@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -308,6 +309,149 @@ public class SideMenuTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>
+    /// The description with a title line (section 3): the arrow folds the details to the title line and opens them
+    /// again, the title and the app's button stay, and each click tells the app the new state to save.
+    /// </summary>
+    [AvaloniaTest]
+    public void Description_FoldsToTheTitleLineAndOpens()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("RetroDark", persist: false);
+        (Window window, AppFrame frame, SideMenu menu) = Open();
+        try
+        {
+            Button start = new Button { Name = "Start", Content = "Start" };
+            menu.DescriptionTitle = "BBC Micro";
+            menu.DescriptionActions = start;
+            List<bool> told = new List<bool>();
+            menu.DescriptionLayoutChanged += (folded, height) => told.Add(folded);
+            Dispatcher.UIThread.RunJobs();
+
+            ScrollViewer details = Named<ScrollViewer>(menu, "SideMenuDescriptionDetails");
+            Button fold = Named<Button>(menu, "SideMenuDescriptionFold");
+            Assert.That(details.IsEffectivelyVisible, Is.True, "Open at first");
+            Assert.That(FindText(details, "6502A"), Is.True, "The details show the app's text");
+            Assert.That(global::Avalonia.Automation.AutomationProperties.GetName(fold), Is.EqualTo("Fold the description to one line"));
+            Save(window, "side-menu-description-open-RetroDark");
+            ThemeManager.Instance.Apply("Light", persist: false);
+            Save(window, "side-menu-description-open-Light");
+
+            fold.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(menu.IsDescriptionFolded, Is.True);
+            Assert.That(details.IsEffectivelyVisible, Is.False, "Folded: the details are hidden");
+            Assert.That(Named<ContentControl>(menu, "SideMenuDescriptionTitle").IsEffectivelyVisible, Is.True, "The title line stays");
+            Assert.That(start.IsEffectivelyVisible, Is.True, "The app's button stays");
+            Assert.That(Named<Thumb>(menu, "SideMenuDescriptionEdge").IsEffectivelyVisible, Is.False, "Nothing to drag while folded");
+            Assert.That(global::Avalonia.Automation.AutomationProperties.GetName(fold), Is.EqualTo("Show the description"));
+            Save(window, "side-menu-description-folded-Light");
+            ThemeManager.Instance.Apply("RetroDark", persist: false);
+            Save(window, "side-menu-description-folded-RetroDark");
+
+            fold.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(details.IsEffectivelyVisible, Is.True, "Open again");
+            Assert.That(told, Is.EqualTo(new[] { true, false }), "Each click tells the app");
+        }
+        finally
+        {
+            window.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
+    /// <summary>
+    /// Dragging the upper edge up makes the details higher, never past two fifths of the menu nor under the lowest
+    /// height; the end of the drag tells the app the height.
+    /// </summary>
+    [AvaloniaTest]
+    public void Description_EdgeDragChangesTheHeight()
+    {
+        (Window window, AppFrame frame, SideMenu menu) = Open();
+        try
+        {
+            menu.DescriptionTitle = "BBC Micro";
+            Dispatcher.UIThread.RunJobs();
+            ScrollViewer details = Named<ScrollViewer>(menu, "SideMenuDescriptionDetails");
+            Thumb edge = Named<Thumb>(menu, "SideMenuDescriptionEdge");
+            double first = details.Bounds.Height;
+            double saved = double.NaN;
+            menu.DescriptionLayoutChanged += (folded, height) => saved = height;
+
+            Drag(edge, -30);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(details.Bounds.Height, Is.EqualTo(first + 30).Within(0.5), "Up makes it higher");
+            Assert.That(menu.DescriptionHeight, Is.EqualTo(first + 30).Within(0.5));
+            Assert.That(saved, Is.EqualTo(first + 30).Within(0.5), "The end of the drag tells the app");
+
+            Drag(edge, -10000);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(menu.DescriptionHeight, Is.EqualTo(menu.Bounds.Height * 0.4).Within(0.5), "No higher than two fifths");
+
+            Drag(edge, 10000);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(menu.DescriptionHeight, Is.EqualTo(SideMenu.MinDescriptionHeight), "No lower than the lowest");
+            Assert.That(details.Bounds.Height, Is.EqualTo(SideMenu.MinDescriptionHeight).Within(0.5));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// The state the app saved is shown when it gives it back at start: folded, and the dragged height.
+    /// </summary>
+    [AvaloniaTest]
+    public void Description_ShowsTheSavedState()
+    {
+        (Window window, AppFrame frame, SideMenu menu) = Open();
+        try
+        {
+            menu.DescriptionTitle = "BBC Micro";
+            menu.IsDescriptionFolded = true;
+            Dispatcher.UIThread.RunJobs();
+            ScrollViewer details = Named<ScrollViewer>(menu, "SideMenuDescriptionDetails");
+            Assert.That(details.IsEffectivelyVisible, Is.False, "Folded as saved");
+
+            menu.IsDescriptionFolded = false;
+            menu.DescriptionHeight = 60;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(details.IsEffectivelyVisible, Is.True);
+            Assert.That(details.Bounds.Height, Is.EqualTo(60).Within(0.5), "The saved height");
+
+            // An app that gives no title line keeps the plain part: no arrow, no edge, nothing folds.
+            menu.DescriptionTitle = null;
+            menu.IsDescriptionFolded = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(details.IsEffectivelyVisible, Is.True, "No title line, nothing folds");
+            Assert.That(Named<Button>(menu, "SideMenuDescriptionFold").IsEffectivelyVisible, Is.False);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void Drag(Thumb edge, double y)
+    {
+        edge.RaiseEvent(new VectorEventArgs { RoutedEvent = Thumb.DragDeltaEvent, Vector = new Vector(0, y) });
+        edge.RaiseEvent(new VectorEventArgs { RoutedEvent = Thumb.DragCompletedEvent, Vector = new Vector(0, y) });
+    }
+
+    private static bool FindText(Visual under, string part)
+    {
+        List<Visual> all = new List<Visual>(under.GetVisualDescendants());
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is TextBlock t && t.Text != null && t.Text.Contains(part, System.StringComparison.Ordinal))
+                return true;
+        }
+
+        return false;
     }
 
     private static MenuItem? Entry(ContextMenu menu, string name)

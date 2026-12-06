@@ -29,7 +29,11 @@ namespace RetroFrame.Avalonia.Controls;
 ///  - the grouping choice (<see cref="Groupings"/>): the app gives new <see cref="Rows"/> when
 ///    <see cref="Grouping"/> changes.
 ///  - the rows, which scroll: usually a stack of <see cref="SideNavGroup"/> and <see cref="SideNavItem"/>.
-///  - the description of the chosen row (<see cref="Description"/>), at most two fifths of the height.
+///  - the description of the chosen row (<see cref="Description"/>), at most two fifths of the height. With a
+///    <see cref="DescriptionTitle"/> or <see cref="DescriptionActions"/> it gets a title line that stays, a fold arrow
+///    that folds the details to that line, and an upper edge that can be dragged (section 3). The app saves
+///    <see cref="IsDescriptionFolded"/> and <see cref="DescriptionHeight"/> when <see cref="DescriptionLayoutChanged"/>
+///    is raised, and gives them back at start.
 /// Put it in <see cref="AppFrame.SidePanel"/>. In the narrow strip only the rows are shown, and all of them: a filter
 /// nobody can see must not hide a row that needs attention.
 /// </remarks>
@@ -77,15 +81,66 @@ public sealed class SideMenu : UserControl
     public static readonly StyledProperty<object?> DescriptionProperty =
         AvaloniaProperty.Register<SideMenu, object?>(nameof(Description));
 
+    /// <summary>
+    /// Defines the <see cref="DescriptionTitle"/> property.
+    /// </summary>
+    public static readonly StyledProperty<object?> DescriptionTitleProperty =
+        AvaloniaProperty.Register<SideMenu, object?>(nameof(DescriptionTitle));
+
+    /// <summary>
+    /// Defines the <see cref="DescriptionActions"/> property.
+    /// </summary>
+    public static readonly StyledProperty<Control?> DescriptionActionsProperty =
+        AvaloniaProperty.Register<SideMenu, Control?>(nameof(DescriptionActions));
+
+    /// <summary>
+    /// Defines the <see cref="IsDescriptionFolded"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsDescriptionFoldedProperty =
+        AvaloniaProperty.Register<SideMenu, bool>(nameof(IsDescriptionFolded), defaultBindingMode: BindingMode.TwoWay);
+
+    /// <summary>
+    /// Defines the <see cref="DescriptionHeight"/> property.
+    /// </summary>
+    public static readonly StyledProperty<double> DescriptionHeightProperty =
+        AvaloniaProperty.Register<SideMenu, double>(nameof(DescriptionHeight), double.NaN, defaultBindingMode: BindingMode.TwoWay);
+
+    /// <summary>
+    /// The lowest the details under the description's title line can be dragged, in pixels.
+    /// </summary>
+    public const double MinDescriptionHeight = 40;
+
     private readonly TextBox _filter;
     private readonly ComboBox _grouping;
     private readonly TextBlock _nothing;
     private readonly Border _description;
     private readonly ScrollViewer _descriptionScroll;
+    private readonly Thumb _descriptionEdge;
+    private readonly Grid _descriptionHead;
+    private readonly Button _descriptionFold;
+    private readonly ContentControl _descriptionActions;
 
     // What the filter hides; disposing one gives the row back the visibility the app set or bound.
     private readonly List<IDisposable> _hidden = new List<IDisposable>();
     private bool _narrow;
+
+    /// <summary>
+    /// Told when the user folds or opens the description, or finishes dragging its upper edge.
+    /// </summary>
+    /// <param name="folded">
+    /// True when only the title line shows.
+    /// </param>
+    /// <param name="height">
+    /// The height of the details in pixels, or <see cref="double.NaN"/> when it was never dragged.
+    /// </param>
+    public delegate void DescriptionLayoutChangedHandler(bool folded, double height);
+
+    /// <summary>
+    /// Raised when the user folds or opens the description, or finishes dragging its upper edge, so the app can save
+    /// both in its own settings at once (UI style guide section 3: "both are remembered"). RetroFrame stores nothing.
+    /// Not raised when the app sets <see cref="IsDescriptionFolded"/> or <see cref="DescriptionHeight"/> itself.
+    /// </summary>
+    public event DescriptionLayoutChangedHandler? DescriptionLayoutChanged;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SideMenu"/> class.
@@ -116,8 +171,40 @@ public sealed class SideMenu : UserControl
 
         ContentControl text = new ContentControl();
         text[!ContentProperty] = this[!DescriptionProperty];
-        _descriptionScroll = new ScrollViewer { Content = text, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        _description = new Border { Name = "SideMenuDescription", Child = _descriptionScroll };
+        _descriptionScroll = new ScrollViewer { Name = "SideMenuDescriptionDetails", Content = text, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+
+        // The title line (UI style guide section 3): the fold arrow, the chosen row's name and the app's buttons
+        // (RetroCore's Start). It stays when the details are folded. Shown only when the app gives a title or buttons,
+        // so an app that only fills Description keeps the plain part it had.
+        _descriptionFold = new Button { Name = "SideMenuDescriptionFold", Content = LineIcons.Make(LineIcons.ChevronDown), VerticalAlignment = VerticalAlignment.Center };
+        _descriptionFold.Classes.Add("icon");
+        _descriptionFold.Click += OnDescriptionFoldClick;
+        ContentControl title = new ContentControl { Name = "SideMenuDescriptionTitle", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 0, 0) };
+        title[!ContentProperty] = this[!DescriptionTitleProperty];
+        _descriptionActions = new ContentControl { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        _descriptionActions[!ContentProperty] = this[!DescriptionActionsProperty];
+        _descriptionHead = new Grid { Name = "SideMenuDescriptionHead", ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        Grid.SetColumn(title, 1);
+        Grid.SetColumn(_descriptionActions, 2);
+        _descriptionHead.Children.Add(_descriptionFold);
+        _descriptionHead.Children.Add(title);
+        _descriptionHead.Children.Add(_descriptionActions);
+
+        // The upper edge: dragging it up makes the details higher, down makes them lower.
+        _descriptionEdge = new Thumb { Name = "SideMenuDescriptionEdge", Height = 6, Cursor = new Cursor(StandardCursorType.SizeNorthSouth) };
+        _descriptionEdge.Classes.Add("nav-description-edge");
+        ToolTip.SetTip(_descriptionEdge, "Drag to make the description higher or lower");
+        _descriptionEdge.DragDelta += OnDescriptionEdgeDragDelta;
+        _descriptionEdge.DragCompleted += OnDescriptionEdgeDragCompleted;
+
+        // Row 0 the edge, row 1 the title line, row 2 the details.
+        Grid part = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
+        Grid.SetRow(_descriptionHead, 1);
+        Grid.SetRow(_descriptionScroll, 2);
+        part.Children.Add(_descriptionEdge);
+        part.Children.Add(_descriptionHead);
+        part.Children.Add(_descriptionScroll);
+        _description = new Border { Name = "SideMenuDescription", Child = part };
         _description.Classes.Add("nav-description");
 
         DockPanel root = new DockPanel();
@@ -199,6 +286,59 @@ public sealed class SideMenu : UserControl
     }
 
     /// <summary>
+    /// Gets or sets the chosen row's name on the title line of the description, the line that stays when it is
+    /// folded; null with no <see cref="DescriptionActions"/> leaves out the title line, the fold arrow and the drag edge.
+    /// </summary>
+    public object? DescriptionTitle
+    {
+        get => GetValue(DescriptionTitleProperty);
+        set => SetValue(DescriptionTitleProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the buttons at the right end of the description's title line (for example Start).
+    /// </summary>
+    public Control? DescriptionActions
+    {
+        get => GetValue(DescriptionActionsProperty);
+        set => SetValue(DescriptionActionsProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the description is folded to its title line. The app sets the saved
+    /// value at start; a click on the arrow changes it and raises <see cref="DescriptionLayoutChanged"/>.
+    /// </summary>
+    public bool IsDescriptionFolded
+    {
+        get => GetValue(IsDescriptionFoldedProperty);
+        set => SetValue(IsDescriptionFoldedProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the height of the details under the title line in pixels; <see cref="double.NaN"/> (the default)
+    /// lets them take the height they need. Kept between <see cref="MinDescriptionHeight"/> and two fifths of the
+    /// menu's height when shown. Dragging the upper edge changes it and raises <see cref="DescriptionLayoutChanged"/>.
+    /// </summary>
+    public double DescriptionHeight
+    {
+        get => GetValue(DescriptionHeightProperty);
+        set => SetValue(DescriptionHeightProperty, value);
+    }
+
+    /// <summary>
+    /// Folds the description to its title line, or opens it again, as a click on its arrow does.
+    /// </summary>
+    /// <returns>
+    /// True when it is now folded.
+    /// </returns>
+    public bool ToggleDescriptionFold()
+    {
+        IsDescriptionFolded = !IsDescriptionFolded;
+        DescriptionLayoutChanged?.Invoke(IsDescriptionFolded, DescriptionHeight);
+        return IsDescriptionFolded;
+    }
+
+    /// <summary>
     /// Told by the frame whether the panel is the narrow strip.
     /// </summary>
     /// <param name="narrow">
@@ -234,14 +374,52 @@ public sealed class SideMenu : UserControl
             ApplyFilter();
             this.FindAncestorOfType<AppFrame>()?.MenuAttached();
         }
-        else if (change.Property == GroupingsProperty || change.Property == DescriptionProperty)
+        else if (change.Property == GroupingsProperty || change.Property == DescriptionProperty
+            || change.Property == DescriptionTitleProperty || change.Property == DescriptionActionsProperty
+            || change.Property == IsDescriptionFoldedProperty)
         {
             ShowParts();
+        }
+        else if (change.Property == DescriptionHeightProperty)
+        {
+            ShowDescriptionHeight();
         }
         else if (change.Property == BoundsProperty)
         {
             _descriptionScroll.MaxHeight = Math.Max(0, Bounds.Height * 0.4);
+            ShowDescriptionHeight();
         }
+    }
+
+    private void OnDescriptionFoldClick(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        ToggleDescriptionFold();
+    }
+
+    private void OnDescriptionEdgeDragDelta(object? sender, VectorEventArgs e)
+    {
+        if (IsDescriptionFolded)
+            return;
+        double now = double.IsNaN(DescriptionHeight) ? _descriptionScroll.Bounds.Height : DescriptionHeight;
+        DescriptionHeight = Clamp(now - e.Vector.Y);
+    }
+
+    private void OnDescriptionEdgeDragCompleted(object? sender, VectorEventArgs e)
+    {
+        if (!IsDescriptionFolded && !double.IsNaN(DescriptionHeight))
+            DescriptionLayoutChanged?.Invoke(false, DescriptionHeight);
+    }
+
+    // Between the lowest height and two fifths of the menu (the most the details may take, as before the fold).
+    private double Clamp(double height)
+    {
+        double most = Math.Max(MinDescriptionHeight, Bounds.Height * 0.4);
+        return Math.Clamp(height, MinDescriptionHeight, most);
+    }
+
+    private void ShowDescriptionHeight()
+    {
+        _descriptionScroll.Height = double.IsNaN(DescriptionHeight) || Bounds.Height <= 0 ? double.NaN : Clamp(DescriptionHeight);
     }
 
     private static void Collect(Control control, List<Control> into)
@@ -269,7 +447,18 @@ public sealed class SideMenu : UserControl
     {
         _filter.IsVisible = ShowFilter && !_narrow;
         _grouping.IsVisible = Groupings != null && Groupings.Count != 0 && !_narrow;
-        _description.IsVisible = Description != null && !_narrow;
+        bool head = DescriptionTitle != null || DescriptionActions != null;
+        _description.IsVisible = (Description != null || head) && !_narrow;
+        _descriptionHead.IsVisible = head;
+        _descriptionEdge.IsVisible = head && !IsDescriptionFolded;
+        _descriptionActions.IsVisible = DescriptionActions != null;
+        bool folded = head && IsDescriptionFolded;
+        _descriptionScroll.IsVisible = !folded;
+        _descriptionScroll.Margin = head ? new Thickness(0, 4, 0, 0) : default;
+        string words = folded ? "Show the description" : "Fold the description to one line";
+        _descriptionFold.Content = LineIcons.Make(folded ? LineIcons.ChevronRight : LineIcons.ChevronDown);
+        AutomationProperties.SetName(_descriptionFold, words);
+        ToolTip.SetTip(_descriptionFold, words);
     }
 
     private void ApplyFilter()

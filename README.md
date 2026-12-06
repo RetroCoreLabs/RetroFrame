@@ -19,7 +19,7 @@ The rules it follows are the UI style guide in the
   (accent, danger, icon), the card, the red error strip, the title row, the bottom row, status lights and
   the data grid.
 - **Frame parts** (`RetroFrame.Avalonia.Controls`): `AppFrame` (title row, side panel, work area, bottom row),
-  `PageTabs`, `SideMenu` (filter, grouping, rows, description), `SettingsTab` (sections, Appearance, About, Save and
+  `PageTabs`, `SideMenu` (filter, grouping, rows, description with a title line that folds and an edge that drags), `SettingsTab` (sections, Appearance, About, Save and
   Cancel), `ThemePickerButton` and `ThemeChoices`, item tiles and icons, `WindowPlacement`.
 - **Theme picker** (`ThemePickerButton` in the bottom row, `ThemeChoices` in Settings, Appearance): a Light theme |
   Dark theme switch that opens on the list in use, and the themes as picture tiles, three per row, in foldable groups
