@@ -205,6 +205,47 @@ public class PageTabsTests
         }
     }
 
+    /// <summary>
+    /// A tab the user cannot close (RetroSchematic's pages of the open card): no close button, Ctrl+W and a middle
+    /// click leave it, but the app removes it with Close.
+    /// </summary>
+    [AvaloniaTest]
+    public void UserCannotClose_AppCanRemove()
+    {
+        PageTabs tabs = new PageTabs();
+        Window window = new Window { Width = 900, Height = 300, Content = tabs };
+        window.Show();
+        try
+        {
+            tabs.Open("p1", "Page 1", new TextBlock(), userCanClose: false);
+            tabs.Open("free", "Settings", new TextBlock());
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Has(window, "TabClose_p1"), Is.False, "No close button");
+            Assert.That(Has(window, "TabClose_free"), Is.True, "An ordinary tab keeps its close button");
+            tabs.Show("p1");
+            Assert.That(tabs.CloseByUser("p1"), Is.False, "Ctrl+W and a middle click leave it");
+            Assert.That(tabs.Count, Is.EqualTo(2));
+            Assert.That(tabs.Close("p1"), Is.True, "The app removes it");
+            Assert.That(tabs.Count, Is.EqualTo(1));
+            Assert.That(tabs.CloseByUser("free"), Is.True, "An ordinary tab closes the user's way");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static bool Has(Window window, string name)
+    {
+        foreach (global::Avalonia.Visual v in global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window))
+        {
+            if (v is Control c && c.Name == name)
+                return true;
+        }
+
+        return false;
+    }
+
     private static void Save(Window window, string name)
     {
         Dispatcher.UIThread.RunJobs();

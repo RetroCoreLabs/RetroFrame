@@ -23,6 +23,9 @@ namespace RetroFrame.Avalonia.Controls;
 ///  - one tab per page; opening a page that is open selects its tab.
 ///  - the first tab can be pinned: it has no close button and is always there (RetroAdmin's Overview).
 ///  - a tab closes with its close button, a middle click or Ctrl+W; the tab to its left is then shown.
+///  - a tab opened with <c>userCanClose: false</c> has no close button and ignores the middle click and Ctrl+W, but the
+///    app can still remove it with <see cref="Close"/> (RetroSchematic: a card's drawn pages, replaced when another card
+///    opens; guide section 18).
 ///  - the chosen tab is a shaped card joined to the page below it, with an accent line; the others are separated
 ///    by thin lines and show the hover fill. The close button shows on the chosen tab and on a hovered one.
 ///  - a tab may show a status dot (on, warning, fault) before its title: <see cref="SetStatus"/>.
@@ -310,12 +313,16 @@ public class PageTabs : UserControl
     /// <param name="pinned">
     /// True for a tab without a close button that is always there.
     /// </param>
-    public void Open(string key, string title, object page, bool pinned = false)
+    /// <param name="userCanClose">
+    /// False for a tab the user cannot close (no close button, middle click and Ctrl+W do nothing) but the app can
+    /// remove with <see cref="Close"/>; used only when the tab is new.
+    /// </param>
+    public void Open(string key, string title, object page, bool pinned = false, bool userCanClose = true)
     {
         int at = IndexOf(key);
         if (at < 0)
         {
-            Entry e = MakeTab(key, title, page, pinned);
+            Entry e = MakeTab(key, title, page, pinned, userCanClose);
             _tabs.Add(e);
             _row.Children.Add(e.Tab);
         }
@@ -352,6 +359,23 @@ public class PageTabs : UserControl
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Closes a tab the way the user does (middle click, Ctrl+W): a tab opened with <c>userCanClose: false</c> stays.
+    /// </summary>
+    /// <param name="key">
+    /// The page to close.
+    /// </param>
+    /// <returns>
+    /// True when a tab was closed.
+    /// </returns>
+    public bool CloseByUser(string key)
+    {
+        int at = IndexOf(key);
+        if (at < 0 || !_tabs[at].UserCanClose)
+            return false;
+        return Close(key);
     }
 
     /// <summary>
@@ -597,7 +621,7 @@ public class PageTabs : UserControl
     // One tab: a shaped frame holding the status dot, an icon, the title button and a close button unless pinned.
     // Middle click closes; right click asks the app for a menu; dragging along the strip moves it, dragging down out
     // of the strip takes it out.
-    private Entry MakeTab(string key, string title, object page, bool pinned)
+    private Entry MakeTab(string key, string title, object page, bool pinned, bool userCanClose)
     {
         StackPanel tab = new StackPanel { Orientation = Orientation.Horizontal };
         tab.Classes.Add("page-tab");
@@ -626,7 +650,7 @@ public class PageTabs : UserControl
         };
         tab.Children.Add(pick);
         TabCloseButton? close = null;
-        if (!pinned)
+        if (!pinned && userCanClose)
         {
             close = new TabCloseButton { Name = "TabClose_" + key, Title = title };
             close.Click += (_, _) => Close(key);
@@ -638,7 +662,7 @@ public class PageTabs : UserControl
         frame.PointerReleased += (_, e) =>
         {
             if (e.InitialPressMouseButton == MouseButton.Middle)
-                Close(key);
+                CloseByUser(key);
         };
         frame.ContextRequested += (_, e) =>
         {
@@ -651,7 +675,7 @@ public class PageTabs : UserControl
             frame.AddHandler(PointerReleasedEvent, (_, e) => EndDrag(key, e), RoutingStrategies.Tunnel);
         }
 
-        Entry made = new Entry(key, page, pinned, frame, dot, icon, pick, text, close) { Detail = detail };
+        Entry made = new Entry(key, page, pinned, frame, dot, icon, pick, text, close) { Detail = detail, UserCanClose = userCanClose };
         ShowLook(made);
         return made;
     }
@@ -782,6 +806,9 @@ public class PageTabs : UserControl
 
         public bool Pinned { get; }
 
+        // False when only the app may remove the tab (no close button, no middle click, no Ctrl+W).
+        public bool UserCanClose { get; init; } = true;
+
         public Control Tab { get; }
     }
 
@@ -803,7 +830,7 @@ public class PageTabs : UserControl
         public void Execute(object? parameter)
         {
             if (_owner.SelectedKey != null)
-                _owner.Close(_owner.SelectedKey);
+                _owner.CloseByUser(_owner.SelectedKey);
         }
     }
 }
