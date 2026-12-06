@@ -284,6 +284,30 @@
   <Style Selector="Border.side-panel.narrow">
     <Setter Property="Padding" Value="4,8"/>
   </Style>
+  <!-- Right panel (guide section 18): the same look, its line on the left. -->
+  <Style Selector="Border.side-panel.right-panel">
+    <Setter Property="BorderThickness" Value="1,0,0,0"/>
+  </Style>
+
+  <!-- Tool row (guide section 18): under the title row; named groups split by a thin line, the group's name small
+       under its buttons, like the groups of a modern Office app. -->
+  <Style Selector="Border.tool-row">
+    <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    <Setter Property="Padding" Value="8,4"/>
+  </Style>
+  <Style Selector="Border.tool-group">
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,1,0"/>
+    <Setter Property="Padding" Value="6,0"/>
+  </Style>
+  <Style Selector="TextBlock.tool-group-name">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiTextMutedBrush}"/>
+    <Setter Property="HorizontalAlignment" Value="Center"/>
+    <Setter Property="Margin" Value="0,2,0,0"/>
+  </Style>
 
   <!-- Side panel entries (SideNavItem): plain until hovered; the selected one has the selected fill and an accent
        line on its left. Its name is in the text colour: an accent name could not be seen in High Contrast, where

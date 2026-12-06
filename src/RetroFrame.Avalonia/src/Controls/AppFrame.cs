@@ -29,6 +29,10 @@ namespace RetroFrame.Avalonia.Controls;
 ///  - Side panel (<see cref="SidePanel"/>): open 240, narrow strip 48 or hidden; the side-panel button and Ctrl+B
 ///    cycle the three, the arrows at the panel's top make it a strip and open it again. The open panel's edge can be dragged (<see cref="SidePanelWidth"/>); a frame made narrower than
 ///    600 moves an open panel to the strip by itself. <see cref="SideNavItem"/> entries switch between full name and badge by themselves.
+///  - Tool row (<see cref="ToolRow"/>, section 18, editor apps): under the title row, usually a <see cref="ToolRow"/>
+///    control with named groups; hidden while empty.
+///  - Right panel (<see cref="RightPanel"/>, section 18): a second side panel on the right with the same three states
+///    (<see cref="RightPanelState"/>) and a drag edge (<see cref="RightPanelWidth"/>); hidden while empty.
 ///  - Error strip: red, at the top of the work area, shown while <see cref="ErrorMessage"/> has text; its Dismiss
 ///    button raises <see cref="ErrorDismissed"/> (section 7: errors never go in the bottom row).
 ///  - Work area: <see cref="Work"/>.
@@ -58,6 +62,38 @@ public sealed class AppFrame : UserControl
     /// A frame made narrower than this moves an open side panel to the strip by itself (section 2).
     /// </summary>
     public const double AutoNarrowBelow = 600;
+
+    /// <summary>
+    /// The right panel's first width while open (section 18).
+    /// </summary>
+    public const double RightOpenWidth = 280;
+
+    /// <summary>
+    /// Defines the <see cref="ToolRow"/> property.
+    /// </summary>
+    public static readonly StyledProperty<object?> ToolRowProperty =
+        AvaloniaProperty.Register<AppFrame, object?>(nameof(ToolRow));
+
+    /// <summary>
+    /// Defines the <see cref="RightPanel"/> property.
+    /// </summary>
+    public static readonly StyledProperty<object?> RightPanelProperty =
+        AvaloniaProperty.Register<AppFrame, object?>(nameof(RightPanel));
+
+    /// <summary>
+    /// Defines the <see cref="RightPanelState"/> property.
+    /// </summary>
+    public static readonly StyledProperty<SidePanelState> RightPanelStateProperty =
+        AvaloniaProperty.Register<AppFrame, SidePanelState>(nameof(RightPanelState), SidePanelState.Open,
+            defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay);
+
+    /// <summary>
+    /// Defines the <see cref="RightPanelWidth"/> property.
+    /// </summary>
+    public static readonly StyledProperty<double> RightPanelWidthProperty =
+        AvaloniaProperty.Register<AppFrame, double>(nameof(RightPanelWidth), RightOpenWidth,
+            defaultBindingMode: global::Avalonia.Data.BindingMode.TwoWay,
+            coerce: (_, width) => double.IsFinite(width) ? Math.Max(width, SmallestOpenWidth) : RightOpenWidth);
 
     /// <summary>
     /// Defines the <see cref="AppName"/> property.
@@ -196,6 +232,14 @@ public sealed class AppFrame : UserControl
     private readonly ContentControl _subject;
     private readonly ContentControl _keyRow;
     private readonly KeyBinding _cycleKey;
+    private readonly ContentControl _toolRow;
+    private readonly Border _right;
+    private readonly Border _rightEdge;
+    private readonly Button _rightShrink;
+    private readonly Button _rightWiden;
+
+    // True while the edge of the right panel is dragged.
+    private bool _rightDragging;
     private TopLevel? _keyOwner;
 
     // True while the edge of the side panel is dragged.
@@ -267,6 +311,24 @@ public sealed class AppFrame : UserControl
         _side = new Border { Child = sideParts, Name = "SidePanelHost", Width = OpenWidth };
         _side.Classes.Add("side-panel");
 
+        // ---- Right panel (section 18): the same three states as the left one, mirrored ----
+        ContentControl rightContent = new ContentControl();
+        rightContent[!ContentProperty] = this[!RightPanelProperty];
+        ScrollViewer rightScroll = new ScrollViewer { Content = rightContent, HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        _rightShrink = PanelArrow(LineIcons.ChevronsRight, "RightPanelShrink", "Make the right panel narrow", HorizontalAlignment.Left);
+        _rightShrink.Click += (_, _) => RightPanelState = SidePanelState.Narrow;
+        _rightWiden = PanelArrow(LineIcons.ChevronsLeft, "RightPanelWiden", "Open the right panel", HorizontalAlignment.Center);
+        _rightWiden.Click += (_, _) => RightPanelState = SidePanelState.Open;
+        DockPanel rightParts = new DockPanel();
+        DockPanel.SetDock(_rightShrink, Dock.Top);
+        DockPanel.SetDock(_rightWiden, Dock.Top);
+        rightParts.Children.Add(_rightShrink);
+        rightParts.Children.Add(_rightWiden);
+        rightParts.Children.Add(rightScroll);
+        _right = new Border { Child = rightParts, Name = "RightPanelHost", Width = RightOpenWidth, IsVisible = false };
+        _right.Classes.Add("side-panel");
+        _right.Classes.Add("right-panel");
+
         // ---- Error strip and work area ----
         _errorText = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         _errorText.Classes.Add("fault-text");
@@ -287,10 +349,33 @@ public sealed class AppFrame : UserControl
         workArea.Children.Add(_errorStrip);
         workArea.Children.Add(work);
 
-        Grid middle = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
+        Grid middle = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
         Grid.SetColumn(workArea, 1);
+        Grid.SetColumn(_right, 2);
         middle.Children.Add(_side);
         middle.Children.Add(workArea);
+        middle.Children.Add(_right);
+
+        // The open right panel's edge, over its left border.
+        _rightEdge = new Border
+        {
+            Name = "RightPanelEdge",
+            Width = 6,
+            Background = Brushes.Transparent,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            IsVisible = false,
+            Cursor = new Cursor(StandardCursorType.SizeWestEast),
+        };
+        Grid.SetColumn(_rightEdge, 2);
+        _rightEdge.PointerPressed += OnRightEdgePressed;
+        _rightEdge.PointerMoved += OnRightEdgeMoved;
+        _rightEdge.PointerReleased += (_, e) =>
+        {
+            e.Pointer.Capture(null);
+            EndRightDrag();
+        };
+        _rightEdge.PointerCaptureLost += (_, _) => EndRightDrag();
+        middle.Children.Add(_rightEdge);
 
         // The open panel's edge, over its right border: drag it, or double-click it to go back to the first width.
         _edge = new Border
@@ -363,11 +448,17 @@ public sealed class AppFrame : UserControl
         keyRow[!ContentProperty] = this[!KeyRowProperty];
         _keyRow = keyRow;
 
+        // Tool row (section 18): directly under the title row; hidden while empty.
+        _toolRow = new ContentControl { Name = "ToolRowHost", IsVisible = false };
+        _toolRow[!ContentProperty] = this[!ToolRowProperty];
+
         DockPanel root = new DockPanel();
         DockPanel.SetDock(title, Dock.Top);
+        DockPanel.SetDock(_toolRow, Dock.Top);
         DockPanel.SetDock(bottom, Dock.Bottom);
         DockPanel.SetDock(keyRow, Dock.Bottom);
         root.Children.Add(title);
+        root.Children.Add(_toolRow);
         root.Children.Add(bottom);
         root.Children.Add(keyRow);
         root.Children.Add(middle);
@@ -471,6 +562,58 @@ public sealed class AppFrame : UserControl
     {
         get => GetValue(CycleKeyEnabledProperty);
         set => SetValue(CycleKeyEnabledProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the tool row under the title row (section 18), usually a <see cref="Controls.ToolRow"/> with named
+    /// groups; null hides the row.
+    /// </summary>
+    public object? ToolRow
+    {
+        get => GetValue(ToolRowProperty);
+        set => SetValue(ToolRowProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the right panel's content (section 18), usually stacked foldable sections such as Details and Chip
+    /// info; null hides the panel.
+    /// </summary>
+    public object? RightPanel
+    {
+        get => GetValue(RightPanelProperty);
+        set => SetValue(RightPanelProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the right panel's state: open, narrow strip or hidden; bind it two-way to keep it between runs.
+    /// </summary>
+    public SidePanelState RightPanelState
+    {
+        get => GetValue(RightPanelStateProperty);
+        set => SetValue(RightPanelStateProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the open right panel's width, never below <see cref="SmallestOpenWidth"/>; an app keeps it between
+    /// runs.
+    /// </summary>
+    public double RightPanelWidth
+    {
+        get => GetValue(RightPanelWidthProperty);
+        set => SetValue(RightPanelWidthProperty, value);
+    }
+
+    /// <summary>
+    /// Moves the right panel to its next state: open, narrow strip, hidden, then open again.
+    /// </summary>
+    public void CycleRightPanel()
+    {
+        RightPanelState = RightPanelState switch
+        {
+            SidePanelState.Open => SidePanelState.Narrow,
+            SidePanelState.Narrow => SidePanelState.Hidden,
+            _ => SidePanelState.Open,
+        };
     }
 
     /// <summary>
@@ -638,6 +781,14 @@ public sealed class AppFrame : UserControl
         {
             OnWidthChanged(change.GetOldValue<Rect>().Width, change.GetNewValue<Rect>().Width);
         }
+        else if (change.Property == RightPanelProperty || change.Property == RightPanelStateProperty || change.Property == RightPanelWidthProperty)
+        {
+            ShowRightPanel();
+        }
+        else if (change.Property == ToolRowProperty)
+        {
+            _toolRow.IsVisible = change.NewValue != null;
+        }
         else if (change.Property == KeyRowProperty)
         {
             _keyRow.IsVisible = change.NewValue != null;
@@ -787,6 +938,60 @@ public sealed class AppFrame : UserControl
         _edge.IsVisible = state == SidePanelState.Open || _dragging;
         _summary.Content = SidePanelSummary;
         _summary.IsVisible = state == SidePanelState.Hidden && !string.IsNullOrEmpty(SidePanelSummary);
+    }
+
+    private void ShowRightPanel()
+    {
+        SidePanelState state = RightPanelState;
+        bool shown = RightPanel != null && state != SidePanelState.Hidden;
+        _right.IsVisible = shown;
+        _right.Width = state == SidePanelState.Narrow ? NarrowWidth : RightPanelWidth;
+        _right.Classes.Set("narrow", state == SidePanelState.Narrow);
+        _rightShrink.IsVisible = state == SidePanelState.Open;
+        _rightWiden.IsVisible = state == SidePanelState.Narrow;
+        if (_right.Child is DockPanel parts && parts.Children.Count > 2)
+            parts.Children[2].IsVisible = state == SidePanelState.Open;
+        _rightEdge.IsVisible = RightPanel != null && (state == SidePanelState.Open || _rightDragging);
+    }
+
+    private void OnRightEdgePressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(_rightEdge).Properties.IsLeftButtonPressed)
+            return;
+        e.Handled = true;
+        if (e.ClickCount == 2)
+        {
+            EndRightDrag();
+            RightPanelWidth = RightOpenWidth;
+            return;
+        }
+
+        _rightDragging = true;
+        e.Pointer.Capture(_rightEdge);
+    }
+
+    private void OnRightEdgeMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_rightDragging)
+            return;
+        double width = Bounds.Width - e.GetPosition(this).X;
+        if (width < SmallestOpenWidth)
+        {
+            RightPanelState = SidePanelState.Narrow;
+            return;
+        }
+
+        // Some of the work area stays in view.
+        RightPanelWidth = Math.Min(width, Bounds.Width - SmallestOpenWidth);
+        RightPanelState = SidePanelState.Open;
+    }
+
+    private void EndRightDrag()
+    {
+        if (!_rightDragging)
+            return;
+        _rightDragging = false;
+        ShowRightPanel();
     }
 
     // Only going past the limit counts, so a panel opened by hand in a narrow frame stays open.

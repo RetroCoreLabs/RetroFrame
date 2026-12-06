@@ -421,6 +421,7 @@ public sealed partial class ThemeManager
         if (theme == null)
             return;
         _app.RequestedThemeVariant = theme.Variant;
+        ApplyAppColours();
         if (persist)
             _save?.Invoke(SavedChoice);
         Applied?.Invoke(theme.Id);

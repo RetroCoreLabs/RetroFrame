@@ -126,6 +126,8 @@ public sealed partial class ThemeManager
             }
         }
 
+        // The app colour sets of the user live in the same folder (section 18).
+        LoadAllAppColourFiles();
         return skipped;
     }
 
