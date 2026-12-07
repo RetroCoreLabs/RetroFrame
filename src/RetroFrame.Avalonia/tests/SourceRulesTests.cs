@@ -6,7 +6,6 @@
 //
 
 using System.IO;
-using System.Runtime.CompilerServices;
 using NUnit.Framework;
 
 namespace RetroFrame.Avalonia.Tests;
@@ -25,7 +24,7 @@ public class SourceRulesTests
     [Test]
     public void NoSourceFile_ReadsTheGlobalUiThread()
     {
-        string src = Path.GetFullPath(Path.Combine(Here(), "..", "src"));
+        string src = FindSource();
         Assert.That(Directory.Exists(src), Is.True, src);
         string[] files = Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories);
         string found = string.Empty;
@@ -45,6 +44,19 @@ public class SourceRulesTests
         Assert.That(found, Is.Empty);
     }
 
-    // The folder of this source file, given by the compiler.
-    private static string Here([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
+    // RetroFrame.Avalonia's src folder, found by walking up from where the test program runs (tests/bin/<config>/<tfm>).
+    // Not the compiler's file path: a deterministic CI build maps that to /_/, which does not exist on the machine.
+    private static string FindSource()
+    {
+        DirectoryInfo? dir = new DirectoryInfo(System.AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            string src = Path.Combine(dir.FullName, "src");
+            if (Directory.Exists(Path.Combine(src, "Controls")))
+                return src;
+            dir = dir.Parent;
+        }
+
+        return "RetroFrame.Avalonia/src not found above " + System.AppContext.BaseDirectory;
+    }
 }
