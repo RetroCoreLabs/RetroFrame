@@ -145,7 +145,10 @@ public sealed class AppColoursEditor : UserControl
             TextBlock label = new TextBlock { Text = role, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 12, 2) };
             Border swatch = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 8, 0) };
             swatch.Classes.Add("theme-swatch");
-            TextBox box = new TextBox { Width = 96, Name = "AppColour_" + role, FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, monospace") };
+            TextBox box = new TextBox { Width = 96, Name = "AppColour_" + role };
+
+            // The shared monospace setting (section 10), never a font list typed here.
+            box.Classes.Add("mono");
             AutomationProperties.SetName(box, role);
             box.LostFocus += (_, _) => Commit(role);
             box.KeyDown += (_, e) =>
