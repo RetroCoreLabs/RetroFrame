@@ -416,7 +416,7 @@ public class PageTabs : UserControl
 
         // A tab just added has no place yet, so it is brought into view again once the strip is laid out.
         Control shown = _tabs[at].Tab;
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
+        shown.Dispatcher.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
         SelectedKey = key;
         Selected?.Invoke(key);
     }
@@ -687,7 +687,7 @@ public class PageTabs : UserControl
         if (at < 0)
             return;
         Control shown = _tabs[at].Tab;
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
+        shown.Dispatcher.Post(() => shown.BringIntoView(), global::Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     // The shared setting changed (it is saved with the theme choice): follow it.
@@ -768,7 +768,7 @@ public class PageTabs : UserControl
             RequestPopOut(key);
 
         // The click that ends a drag must not also choose the tab; it is let through again after this event.
-        global::Avalonia.Threading.Dispatcher.UIThread.Post(() => _dragging = false);
+        Dispatcher.Post(() => _dragging = false);
     }
 
     private sealed class Entry

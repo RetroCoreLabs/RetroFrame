@@ -182,7 +182,11 @@ public sealed class StorageSettings : UserControl
         _rows.Children.Add(open);
 
         // Measured away from the screen's thread: 33 GB of machines takes a while to count.
-        _ = Task.Run(() => AppFolders.SizeOf(path)).ContinueWith(t => Dispatcher.UIThread.Post(() => size.Text = t.IsCompletedSuccessfully ? SizeText(t.Result) : "unknown"), TaskScheduler.Default);
+        // The control's own dispatcher, taken here on the screen's thread. The global UIThread must not be
+        // read from the pool thread: in headless tests it is reset before each test, and the first thread to read
+        // it becomes the UI thread (RetroCommander B11).
+        global::Avalonia.Threading.Dispatcher ui = size.Dispatcher;
+        _ = Task.Run(() => AppFolders.SizeOf(path)).ContinueWith(t => ui.Post(() => size.Text = t.IsCompletedSuccessfully ? SizeText(t.Result) : "unknown"), TaskScheduler.Default);
     }
 
     private async Task OpenAsync(string path)
