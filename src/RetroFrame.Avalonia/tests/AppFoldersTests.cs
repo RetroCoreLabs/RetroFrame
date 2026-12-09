@@ -250,6 +250,30 @@ public class AppFoldersTests
     }
 
     /// <summary>
+    /// Home changes only after the pointer is written: when the pointer cannot be written (its side file held open),
+    /// the move fails and Home still names the old folder (RetroCommander, 2026-12-09).
+    /// </summary>
+    [Test]
+    public void MoveHome_PointerNotWritten_HomeUnchanged()
+    {
+        AppFolders f = new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null, _ => long.MaxValue);
+        f.Create();
+        string old = f.Home;
+        string big = Path.Combine(_root, "BigDrive", "RetroTest");
+        FileStream? held = null;
+        f.Copied = _ => held = new FileStream(f.Pointer + ".new", FileMode.Create, FileAccess.Write, FileShare.None);
+        try
+        {
+            Assert.Throws<IOException>(() => f.MoveHome(big));
+            Assert.That(f.Home, Is.EqualTo(old));
+        }
+        finally
+        {
+            held?.Dispose();
+        }
+    }
+
+    /// <summary>
     /// The same for an old folder copied once: a file held open in the copy does not stop it; a copy cut off half-way
     /// (its mark left behind, as after a crash) is taken away and made again at the next start.
     /// </summary>

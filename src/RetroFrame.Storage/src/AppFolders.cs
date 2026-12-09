@@ -441,23 +441,28 @@ public sealed class AppFolders
     }
 
     // Uses a data root from now on, and writes or removes the pointer so the next start finds it.
+    // The pointer is written FIRST; Home and State change only after it is on disk, so whoever watches Home never
+    // sees a move that is still being written, and a pointer that cannot be written leaves the old home in use
+    // (RetroCommander, 2026-12-09: a test saw the new Home and deleted the folders while data-root.json.new was open).
     private void SetHome(string folder)
     {
-        Home = folder;
         string pointer = Pointer;
+        HomeState state;
         if (string.Equals(Path.GetFullPath(folder), Path.GetFullPath(_defaultHome), StringComparison.OrdinalIgnoreCase))
         {
             if (File.Exists(pointer))
                 File.Delete(pointer);
-            State = HomeState.Default;
+            state = HomeState.Default;
         }
         else
         {
             Directory.CreateDirectory(_defaultHome);
             WriteJson(pointer, "dataRoot", folder);
-            State = HomeState.Moved;
+            state = HomeState.Moved;
         }
 
+        Home = folder;
+        State = state;
         HomeChanged?.Invoke(folder);
     }
 
