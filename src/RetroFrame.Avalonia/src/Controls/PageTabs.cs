@@ -233,6 +233,17 @@ public class PageTabs : UserControl
     }
 
     /// <summary>
+    /// Gets or sets whether the strip shows its own all-tabs button (the arrow that lists every tab). True by default.
+    /// An app with a list of its own that covers more (RetroTerm's lists popped-out windows too) turns it off, so the
+    /// row does not carry two buttons for one job (Ronny, 10 December 2026).
+    /// </summary>
+    public bool ShowTabListButton
+    {
+        get => _allTabs.IsVisible;
+        set => _allTabs.IsVisible = value;
+    }
+
+    /// <summary>
     /// Gets or sets the app's own buttons for the strip (a menu, a layout switch), shown framed at its right end.
     /// </summary>
     public Control? Tools

@@ -41,6 +41,31 @@ public class PageTabsTests
     }
 
     /// <summary>
+    /// The all-tabs button shows by default; an app with its own list turns it off and it stays off.
+    /// </summary>
+    [AvaloniaTest]
+    public void TabListButton_ShownByDefault_AndCanBeTurnedOff()
+    {
+        PageTabs tabs = new PageTabs();
+        Window window = new Window { Width = 700, Height = 300, Content = tabs };
+        window.Show();
+        try
+        {
+            tabs.Open("a", "A", new TextBlock());
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<Button>(window, "TabList").IsVisible, Is.True, "Shown by default");
+            tabs.ShowTabListButton = false;
+            tabs.Open("b", "B", new TextBlock());
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Find<Button>(window, "TabList").IsVisible, Is.False, "Turned off, and still off after another tab");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
     /// The close button is a 24 square with a round hover, "Close (Ctrl+W)"; it shows on the active tab and on a
     /// hovered one, and keeps its space when hidden so the tab does not change width.
     /// </summary>
