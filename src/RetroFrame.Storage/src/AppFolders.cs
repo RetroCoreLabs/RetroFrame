@@ -53,6 +53,7 @@ public sealed class AppFolders
 
     private readonly FreeSpaceReader _freeSpace;
     private readonly string _defaultHome;
+    private readonly bool _givenForRun;
 
     /// <summary>
     /// Reads how many bytes are free where a folder is.
@@ -116,6 +117,19 @@ public sealed class AppFolders
         }
     }
 
+    // A home given for one run (ForOneRun): no pointer is read, and none may be written.
+    private AppFolders(string appName, string home, FreeSpaceReader? freeSpace)
+    {
+        _freeSpace = freeSpace ?? RealFreeSpace;
+        AppName = appName;
+        _defaultHome = home;
+        Data = home;
+        Old = null;
+        Home = home;
+        _givenForRun = true;
+        State = Directory.Exists(home) ? HomeState.Default : HomeState.Missing;
+    }
+
     /// <summary>
     /// Gets the app's name.
     /// </summary>
@@ -147,6 +161,12 @@ public sealed class AppFolders
     /// Gets whether the home folder is where it starts, moved, or missing.
     /// </summary>
     public HomeState State { get; private set; }
+
+    /// <summary>
+    /// Gets whether the data root was given for this run only (<see cref="ForOneRun"/>): no pointer is read or written,
+    /// and the home cannot be changed.
+    /// </summary>
+    public bool IsGivenForRun => _givenForRun;
 
     /// <summary>
     /// Gets a settings folder inside the data root, for an app that has no layout of its own for its settings. An app
@@ -193,6 +213,42 @@ public sealed class AppFolders
     public string? Old { get; }
 
     /// <summary>
+    /// Gives folders whose data root is one given folder, for this run only: no pointer file is read or written, so the
+    /// user's own pointer and data root are never changed.
+    /// </summary>
+    /// <param name="appName">
+    /// The app's name: "RetroCore".
+    /// </param>
+    /// <param name="home">
+    /// The data root, a full path, laid out as the app lays out its data root (an existing one can be given as it is).
+    /// Logs and crash.log go in its Logs folder.
+    /// </param>
+    /// <param name="freeSpace">
+    /// Reads the free space before a copy; null reads the real disk.
+    /// </param>
+    /// <returns>
+    /// The folders; nothing is made on disk until <see cref="Create"/>. <see cref="State"/> is
+    /// <see cref="HomeState.Missing"/> when the folder is not there.
+    /// </returns>
+    /// <remarks>
+    /// <para>For a container (Docker) where the data comes from a folder mounted from outside, and for a run that must
+    /// not touch the user's settings (Ronny, 2026-12-10: '--home /data', the folder IS the home). Changing the home
+    /// (<see cref="UseHome"/>, <see cref="UseDefaultHome"/>, <see cref="MoveHome"/>) is refused: it would write a
+    /// pointer.</para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">
+    /// Thrown when <paramref name="appName"/> is not a plain folder name or <paramref name="home"/> is not a full path.
+    /// </exception>
+    public static AppFolders ForOneRun(string appName, string home, FreeSpaceReader? freeSpace = null)
+    {
+        if (string.IsNullOrWhiteSpace(appName) || appName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new ArgumentException("The app name must be a plain folder name.", nameof(appName));
+        if (string.IsNullOrWhiteSpace(home) || !Path.IsPathFullyQualified(home))
+            throw new ArgumentException("The home folder must be a full path.", nameof(home));
+        return new AppFolders(appName, Path.GetFullPath(home), freeSpace);
+    }
+
+    /// <summary>
     /// Gives the real folders of this user for an app.
     /// </summary>
     /// <param name="appName">
@@ -220,6 +276,9 @@ public sealed class AppFolders
     /// </returns>
     public bool Create()
     {
+        // A home given for one run is also where the logs go: when it is not there, nothing is made in its place.
+        if (_givenForRun && State == HomeState.Missing)
+            return false;
         Directory.CreateDirectory(_defaultHome);
         Directory.CreateDirectory(Data);
         Directory.CreateDirectory(Logs);
@@ -266,6 +325,7 @@ public sealed class AppFolders
     /// </returns>
     public string? UseHome(string folder, bool takeOver = false)
     {
+        RefuseIfGivenForRun();
         if (!Path.IsPathFullyQualified(folder))
             return "The folder must be a full path.";
         folder = Path.GetFullPath(folder);
@@ -327,6 +387,7 @@ public sealed class AppFolders
     /// </returns>
     public MoveResult MoveHome(string folder)
     {
+        RefuseIfGivenForRun();
         if (!Path.IsPathFullyQualified(folder))
             throw new ArgumentException("The new home folder must be a full path.", nameof(folder));
         folder = Path.GetFullPath(folder);
@@ -446,6 +507,7 @@ public sealed class AppFolders
     // (RetroCommander, 2026-12-09: a test saw the new Home and deleted the folders while data-root.json.new was open).
     private void SetHome(string folder)
     {
+        RefuseIfGivenForRun();
         string pointer = Pointer;
         HomeState state;
         if (string.Equals(Path.GetFullPath(folder), Path.GetFullPath(_defaultHome), StringComparison.OrdinalIgnoreCase))
@@ -464,6 +526,13 @@ public sealed class AppFolders
         Home = folder;
         State = state;
         HomeChanged?.Invoke(folder);
+    }
+
+    // A home given for one run is never changed: changing it would write the pointer of the user's own data root.
+    private void RefuseIfGivenForRun()
+    {
+        if (_givenForRun)
+            throw new InvalidOperationException("The home folder " + Home + " was given for this run only; it cannot be changed or moved.");
     }
 
     // The pointer in the fixed folder; a pointer left by this morning's build in the hidden folder is moved there once.

@@ -309,6 +309,51 @@ public class AppFoldersTests
         Assert.That(File.Exists(half + ".copying"), Is.False, "The mark is gone when the copy is complete");
     }
 
+    /// <summary>
+    /// A home given for one run is the data root as it is (an existing folder is used in place, logs inside it), the
+    /// user's pointer is neither read nor written, and the home cannot be changed.
+    /// </summary>
+    [Test]
+    public void ForOneRun_UsesTheFolderAsItIs_AndNeverTouchesThePointer()
+    {
+        // The user's own setup: a pointer to a moved data root.
+        AppFolders user = Folders();
+        string moved = Path.Combine(_root, "Moved");
+        Directory.CreateDirectory(moved);
+        Assert.That(user.UseHome(moved), Is.Null);
+        string pointerBefore = File.ReadAllText(user.Pointer);
+
+        string given = Path.Combine(_root, "Given");
+        Directory.CreateDirectory(Path.Combine(given, "Machines"));
+        AppFolders run = AppFolders.ForOneRun("RetroTest", given);
+        Assert.That(run.IsGivenForRun, Is.True);
+        Assert.That(run.Home, Is.EqualTo(given));
+        Assert.That(run.Machines, Is.EqualTo(Path.Combine(given, "Machines")));
+        Assert.That(run.Logs, Is.EqualTo(Path.Combine(given, "Logs")));
+        Assert.That(run.Create(), Is.True);
+        Assert.That(File.Exists(Path.Combine(given, AppFolders.MarkerName)), Is.True, "the marker is written as for any home");
+        Assert.That(File.Exists(Path.Combine(given, AppFolders.PointerName)), Is.False, "no pointer in the given folder");
+
+        Assert.Throws<InvalidOperationException>(() => run.UseHome(moved));
+        Assert.Throws<InvalidOperationException>(() => run.UseDefaultHome());
+        Assert.Throws<InvalidOperationException>(() => run.MoveHome(Path.Combine(_root, "Elsewhere")));
+        Assert.That(File.ReadAllText(user.Pointer), Is.EqualTo(pointerBefore), "the user's pointer is unchanged");
+        Assert.That(run.Home, Is.EqualTo(given));
+    }
+
+    /// <summary>
+    /// A given folder that is not there is missing, and nothing is made in its place.
+    /// </summary>
+    [Test]
+    public void ForOneRun_MissingFolder_IsMissing_AndNothingIsMade()
+    {
+        string given = Path.Combine(_root, "NotThere");
+        AppFolders run = AppFolders.ForOneRun("RetroTest", given);
+        Assert.That(run.State, Is.EqualTo(HomeState.Missing));
+        Assert.That(run.Create(), Is.False);
+        Assert.Throws<ArgumentException>(() => AppFolders.ForOneRun("RetroTest", "relative"));
+    }
+
     private AppFolders Folders()
     {
         return new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), Path.Combine(_root, "Roaming"));
