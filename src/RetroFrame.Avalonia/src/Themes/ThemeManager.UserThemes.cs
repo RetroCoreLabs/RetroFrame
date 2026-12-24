@@ -35,7 +35,8 @@ public sealed partial class ThemeManager
     /// </summary>
     public const string UserThemePrefix = "User-";
 
-    private static readonly JsonSerializerOptions s_json = new JsonSerializerOptions { WriteIndented = true };
+    // The theme files are written indented; that setting is on ThemeJsonContext, whose generated code reads and
+    // writes them (it was a JsonSerializerOptions field here until 2026-12-24).
 
     private readonly List<string> _userIds = new List<string>();
     private string? _themesFolder;
@@ -106,7 +107,7 @@ public sealed partial class ThemeManager
             string file = Path.GetFileName(files[i]);
             try
             {
-                UserThemeFile? read = JsonSerializer.Deserialize<UserThemeFile>(File.ReadAllText(files[i]), s_json);
+                UserThemeFile? read = JsonSerializer.Deserialize(File.ReadAllText(files[i]), ThemeJsonContext.Default.UserThemeFile);
                 string? problem = read == null ? "it is empty" : Check(read);
                 if (problem == null && Find(read!.Id) != null)
                     problem = "another theme has the id " + read.Id;
@@ -322,7 +323,7 @@ public sealed partial class ThemeManager
 
     private static Palette Copy(Palette p)
     {
-        return JsonSerializer.Deserialize<Palette>(JsonSerializer.Serialize(p, s_json), s_json)!;
+        return JsonSerializer.Deserialize(JsonSerializer.Serialize(p, ThemeJsonContext.Default.Palette), ThemeJsonContext.Default.Palette)!;
     }
 
     // A file read from disk must name its theme, and every colour in it must be a colour (or empty where allowed).
@@ -432,7 +433,7 @@ public sealed partial class ThemeManager
     {
         string path = FileFor(f.Name);
         string side = path + ".new";
-        File.WriteAllText(side, JsonSerializer.Serialize(f, s_json));
+        File.WriteAllText(side, JsonSerializer.Serialize(f, ThemeJsonContext.Default.UserThemeFile));
         File.Move(side, path, overwrite: true);
         if (oldName != null && !string.Equals(oldName, f.Name, StringComparison.Ordinal))
         {
@@ -442,8 +443,9 @@ public sealed partial class ThemeManager
         }
     }
 
-    // The shape of one theme file.
-    private sealed class UserThemeFile
+    // The shape of one theme file. Internal, not private: ThemeJsonContext names it, so the compiler can write its
+    // JSON reading and writing code.
+    internal sealed class UserThemeFile
     {
         public string Id { get; set; } = string.Empty;
 

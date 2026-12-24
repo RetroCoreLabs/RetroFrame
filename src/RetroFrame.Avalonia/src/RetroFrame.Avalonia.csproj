@@ -10,6 +10,11 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <Description>One look for every Retro desktop app: themes, shared control styles and frame parts for Avalonia.</Description>
     <PackageTags>avalonia;theme;retro;ui</PackageTags>
+    <!-- An app that runs in a web browser has the code nothing uses stripped out of its libraries ("trimming"),
+         and can only be compiled ahead of time when that is on. This turns on the compiler's checks for code the
+         stripping step cannot follow (reflection, JSON read without a generated context), so such code fails this
+         build here and not an app's publish later. Found by RetroSchematic's web page, 2026-12-24. -->
+    <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
 
   <ItemGroup>

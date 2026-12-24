@@ -55,7 +55,8 @@ public enum AppColourKind
 /// </remarks>
 public sealed partial class ThemeManager
 {
-    private static readonly JsonSerializerOptions s_coloursJson = new JsonSerializerOptions { WriteIndented = true };
+    // The colour files are written indented; that setting is on ThemeJsonContext, whose generated code reads and
+    // writes them (it was a JsonSerializerOptions field here until 2026-12-24).
 
     // Per app: the fixed sets, by kind.
     private readonly Dictionary<string, Dictionary<AppColourKind, Dictionary<string, Color>>> _appFixed =
@@ -360,7 +361,7 @@ public sealed partial class ThemeManager
                 continue;
             try
             {
-                Dictionary<string, string>? read = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file));
+                Dictionary<string, string>? read = JsonSerializer.Deserialize(File.ReadAllText(file), ThemeJsonContext.Default.DictionaryStringString);
                 if (read == null)
                     continue;
                 Dictionary<string, Color> own = new Dictionary<string, Color>(sets[kinds[k]], StringComparer.Ordinal);
@@ -393,7 +394,7 @@ public sealed partial class ThemeManager
         Dictionary<string, string> written = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (KeyValuePair<string, Color> pair in colours)
             written[pair.Key] = "#" + pair.Value.R.ToString("X2") + pair.Value.G.ToString("X2") + pair.Value.B.ToString("X2");
-        File.WriteAllText(file, JsonSerializer.Serialize(written, s_coloursJson));
+        File.WriteAllText(file, JsonSerializer.Serialize(written, ThemeJsonContext.Default.DictionaryStringString));
     }
 
     private static bool SameRoles(IReadOnlyDictionary<string, Color> a, IReadOnlyDictionary<string, Color> b)
