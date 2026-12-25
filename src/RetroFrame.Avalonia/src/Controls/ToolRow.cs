@@ -25,8 +25,9 @@ namespace RetroFrame.Avalonia.Controls;
 ///  - A group made with <c>oneOn</c> holds tools of which only one is on at a time (Select, Place, Wire ...): its
 ///    toggle buttons switch each other off, and the one that is on cannot be switched off by clicking it again.
 ///  - When the row is too narrow, whole groups move, from the right, into a "» more" button at the end of the row;
-///    a group is never split. The more button's menu has a submenu per moved group, with an entry per button (its
-///    tooltip as the text), which does what a click on the button does.
+///    a group is never split. The more button's menu has a submenu per moved group, with an entry per button,
+///    which does what a click on the button does. The entry's text is the text on the button; a button that shows
+///    an icon (class <c>icon</c>, or content that is not text) has its tooltip as the text.
 /// Every button should run a named command (section 13), so the MCP server can do the same.
 /// </remarks>
 public sealed class ToolRow : UserControl
@@ -203,8 +204,7 @@ public sealed class ToolRow : UserControl
             for (int k = 0; k < group.Items.Count; k++)
             {
                 Control item = group.Items[k];
-                string text = ToolTip.GetTip(item) as string ?? AutomationProperties.GetName(item) ?? item.Name ?? "Tool";
-                MenuItem entry = new MenuItem { Header = text, IsEnabled = item.IsEnabled };
+                MenuItem entry = new MenuItem { Header = MenuText(item), IsEnabled = item.IsEnabled };
                 entry.Click += (_, _) => Press(item);
                 sub.Items.Add(entry);
             }
@@ -214,6 +214,17 @@ public sealed class ToolRow : UserControl
 
         LastMoreMenu = menu;
         menu.Open(_more);
+    }
+
+    // The text of a button's entry in the more menu. A button with words on it is listed by those words: its
+    // tooltip is then a whole sentence about what it does, which is cut off in a menu and names nothing. A button
+    // that shows an icon has no words, so its tooltip is its name (an icon button's content may be a letter or a
+    // glyph character, hence the class test and not only "the content is text").
+    private static string MenuText(Control item)
+    {
+        if (item is ContentControl holder && holder.Content is string words && words.Length > 0 && !item.Classes.Contains("icon"))
+            return words;
+        return ToolTip.GetTip(item) as string ?? AutomationProperties.GetName(item) ?? item.Name ?? "Tool";
     }
 
     // Does what a click on the button does: a toggle flips, a button runs its command or its click.

@@ -60,7 +60,8 @@ public class EditorPartsTests
 
     /// <summary>
     /// Groups show their names; in a one-on group only one tool is on and it stays on when clicked again; a narrow row
-    /// moves whole groups from the right into the more menu, whose entry does what the button does.
+    /// moves whole groups from the right into the more menu, whose entry does what the button does. An icon button's
+    /// entry is its tooltip; a button with words on it is listed by those words, not by its tooltip.
     /// </summary>
     [AvaloniaTest]
     public void ToolRow_GroupsOneOnAndOverflow()
@@ -70,7 +71,9 @@ public class EditorPartsTests
         int undone = 0;
         Button undo = Icon("Undo");
         undo.Click += (_, _) => undone++;
-        row.AddGroup("Edit", false, undo, Icon("Redo"));
+        Button export = new Button { Content = "Export" };
+        ToolTip.SetTip(export, "The drawing as a picture, or the card for another program: a file in the downloads folder");
+        row.AddGroup("Edit", false, undo, Icon("Redo"), export);
         ToggleButton select = Toggle("Select");
         ToggleButton wire = Toggle("Wire");
         ToggleButton bus = Toggle("Bus");
@@ -110,7 +113,9 @@ public class EditorPartsTests
             MenuItem edit = (MenuItem)menu.Items[0]!;
             Assert.That(edit.Header, Is.EqualTo("Edit"));
             MenuItem undoEntry = (MenuItem)edit.Items[0]!;
-            Assert.That(undoEntry.Header, Is.EqualTo("Undo"), "The entry is the button's tooltip");
+            Assert.That(undoEntry.Header, Is.EqualTo("Undo"), "An icon button's entry is its tooltip");
+            Assert.That(((MenuItem)edit.Items[2]!).Header, Is.EqualTo("Export"), "A button with words on it is listed by them");
+            Assert.That(((MenuItem)((MenuItem)menu.Items[1]!).Items[1]!).Header, Is.EqualTo("Wire"), "An icon toggle's entry is its tooltip");
             undoEntry.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
             Assert.That(undone, Is.EqualTo(1), "The entry does what the button does");
             menu.Close();
@@ -300,6 +305,7 @@ public class EditorPartsTests
     private static ToggleButton Toggle(string tip)
     {
         ToggleButton b = new ToggleButton { Content = tip.Substring(0, 1), Width = 24, Height = 24 };
+        b.Classes.Add("icon");
         ToolTip.SetTip(b, tip);
         return b;
     }
