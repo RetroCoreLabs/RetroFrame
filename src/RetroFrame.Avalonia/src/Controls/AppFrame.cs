@@ -423,7 +423,9 @@ public sealed class AppFrame : UserControl
         toolRow.Children.Add(picker);
         toolRow.Children.Add(tools);
 
-        TextBlock status = new TextBlock { Name = "StatusText", Margin = new Thickness(12, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        // Selectable: the status text is where an app says what went wrong, and a person must be able to drag over
+        // it and copy it (Ctrl+C) to pass it on.
+        SelectableTextBlock status = new SelectableTextBlock { Name = "StatusText", Margin = new Thickness(12, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         status[!TextBlock.TextProperty] = this[!StatusTextProperty];
         ContentControl right = new ContentControl { VerticalAlignment = VerticalAlignment.Center };
         right[!ContentProperty] = this[!BottomRightProperty];

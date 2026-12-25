@@ -302,6 +302,7 @@ public class AppFrameTests
             Point palette = picker.TranslatePoint(new Point(0, 0), window)!.Value;
             Assert.That(gear.X, Is.LessThan(palette.X), "Settings is first, the theme picker second");
             Assert.That(Find<TextBlock>(window, "StatusText").Text, Is.EqualTo("Connected to localhost:5001"));
+            Assert.That(Find<TextBlock>(window, "StatusText"), Is.InstanceOf<SelectableTextBlock>(), "The status text can be selected and copied");
         }
         finally
         {
