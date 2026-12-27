@@ -152,6 +152,12 @@
     <Setter Property="Foreground" Value="{DynamicResource UiOnDangerBrush}"/>
   </Style>
 
+  <!-- The fills above also win over the theme's own look for a button that cannot be used, so it is made pale here;
+       without this a red Delete that does nothing looked ready to press. -->
+  <Style Selector="Button.accent:disabled, Button.danger:disabled">
+    <Setter Property="Opacity" Value="0.55"/>
+  </Style>
+
   <!-- ===================== Input ===================== -->
 
   <Style Selector="TextBox">
