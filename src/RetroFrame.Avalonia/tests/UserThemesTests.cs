@@ -239,6 +239,60 @@ public class UserThemesTests
         return Dialogs.Open[Dialogs.Open.Count - 1];
     }
 
+    /// <summary>
+    /// In a narrow card (160 wide, as a settings page at its smallest window size) nothing of the
+    /// editor ends past the edge: the two list boxes, the buttons and every colour row fit, with a
+    /// theme picked so the colours show. A list box with a MinWidth of 180 ran past a 139-wide card
+    /// in RetroTerm (its BUGS.md B93, 27 December 2026).
+    /// </summary>
+    [AvaloniaTest]
+    public void Editor_FitsANarrowCard()
+    {
+        ThemeManager themes = ThemeManager.Instance;
+        themes.Initialize(Application.Current!, null, null);
+        string id = themes.CreateUserTheme("A theme with a long name", "WorkbenchBlue", dark: true);
+        ThemeEditor editor = new ThemeEditor();
+        global::Avalonia.Controls.Window window = new global::Avalonia.Controls.Window { Width = 160, Height = 1600, Content = editor, Title = "RetroTest" };
+        window.Show();
+        try
+        {
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            ComboBox pick = Named<ComboBox>(window, "ThemeEditorPick");
+            pick.SelectedIndex = 0;
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.That(editor.EditingId, Is.EqualTo(id));
+            Assert.That(Named<Grid>(window, "ThemeEditorColours").IsVisible, Is.True, "The colours show once a theme is picked");
+            Save(window, "theme-editor-narrow");
+
+            System.Text.StringBuilder cut = new System.Text.StringBuilder();
+            int looked = 0;
+            System.Collections.Generic.List<global::Avalonia.Visual> pending = new System.Collections.Generic.List<global::Avalonia.Visual> { editor };
+            for (int i = 0; i < pending.Count; i++)
+            {
+                global::Avalonia.Visual v = pending[i];
+                if (v is Control c && !c.IsEffectivelyVisible)
+                    continue;
+                if (v is TextBlock || v is Button || v is ComboBox || v is TextBox)
+                {
+                    looked++;
+                    Point? right = v.TranslatePoint(new Point(v.Bounds.Width, 0), editor);
+                    if (right == null || right.Value.X > editor.Bounds.Width + 0.5)
+                        cut.Append("\n  " + v.GetType().Name + " " + ((v as Control)?.Name ?? (v as TextBlock)?.Text) + " ends at " + right?.X + " of " + editor.Bounds.Width);
+                }
+
+                pending.AddRange(global::Avalonia.VisualTree.VisualExtensions.GetVisualChildren(v));
+            }
+
+            Assert.That(looked, Is.GreaterThan(20), "parts looked at");
+            Assert.That(cut.ToString(), Is.Empty, "Nothing ends past the card");
+        }
+        finally
+        {
+            window.Close();
+            themes.DeleteUserTheme(id);
+        }
+    }
+
     private static string Texts(Panel panel)
     {
         System.Text.StringBuilder sb = new System.Text.StringBuilder();

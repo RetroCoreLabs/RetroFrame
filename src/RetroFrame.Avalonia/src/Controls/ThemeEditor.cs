@@ -50,36 +50,42 @@ public sealed class ThemeEditor : UserControl
     {
         TextBlock title = new TextBlock { Text = "Your own themes", FontWeight = FontWeight.SemiBold };
 
-        _pick = new ComboBox { Name = "ThemeEditorPick", MinWidth = 180, PlaceholderText = "None yet" };
+        // No fixed width: a list box is as wide as the card allows, up to 240 (Fit). A MinWidth of
+        // 180 ran past the card in a narrow settings page (RetroTerm at 640 by 420, card 139 wide).
+        _pick = new ComboBox { Name = "ThemeEditorPick", HorizontalAlignment = HorizontalAlignment.Stretch, PlaceholderText = "None yet" };
         AutomationProperties.SetName(_pick, "Theme to change");
         _pick.SelectionChanged += (_, _) => OnPicked();
         _rename = new Button { Content = "Rename...", Name = "ThemeEditorRename" };
         _rename.Click += async (_, _) => await RenameAsync();
         _delete = new Button { Content = "Delete", Name = "ThemeEditorDelete" };
         _delete.Click += async (_, _) => await DeleteAsync();
-        WrapPanel mine = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
-        mine.Children.Add(_pick);
-        mine.Children.Add(_rename);
-        mine.Children.Add(_delete);
+        WrapPanel mineButtons = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
+        mineButtons.Children.Add(_rename);
+        mineButtons.Children.Add(_delete);
+        StackPanel mine = new StackPanel { Spacing = 8 };
+        mine.Children.Add(Fit(_pick));
+        mine.Children.Add(mineButtons);
 
         TextBlock fromLabel = new TextBlock { Text = "Start from", VerticalAlignment = VerticalAlignment.Center };
-        _from = new ComboBox { Name = "ThemeEditorFrom", MinWidth = 180 };
+        _from = new ComboBox { Name = "ThemeEditorFrom", HorizontalAlignment = HorizontalAlignment.Stretch };
         AutomationProperties.SetName(_from, "Start a new theme from");
         Button create = new Button { Content = "New theme...", Name = "ThemeEditorNew" };
         _new = create;
         create.Click += async (_, _) => await CreateAsync();
-        WrapPanel make = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
+        StackPanel make = new StackPanel { Spacing = 8 };
         make.Children.Add(fromLabel);
-        make.Children.Add(_from);
+        make.Children.Add(Fit(_from));
         make.Children.Add(create);
 
-        _colours = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 4, Name = "ThemeEditorColours" };
+        // One row per colour: the name, then its swatch and box, which go under the name when the
+        // card is too narrow for all three on one line (a fixed three-column grid ran past it).
+        _colours = new Grid { RowSpacing = 4, Name = "ThemeEditorColours" };
         IReadOnlyList<string> roles = ThemeManager.ColourRoles;
         for (int i = 0; i < roles.Count; i++)
         {
             _colours.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             string role = roles[i];
-            TextBlock label = new TextBlock { Text = Words(role), VerticalAlignment = VerticalAlignment.Center };
+            TextBlock label = new TextBlock { Text = Words(role), Width = 120, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             Border swatch = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1) };
             swatch.Classes.Add("theme-swatch");
             TextBox box = new TextBox { Width = 96, Name = "Colour_" + role, FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, monospace") };
@@ -95,14 +101,13 @@ public sealed class ThemeEditor : UserControl
                     e.Handled = true;
                 }
             };
-            Grid.SetRow(label, i);
-            Grid.SetRow(swatch, i);
-            Grid.SetColumn(swatch, 1);
-            Grid.SetRow(box, i);
-            Grid.SetColumn(box, 2);
-            _colours.Children.Add(label);
-            _colours.Children.Add(swatch);
-            _colours.Children.Add(box);
+            swatch.VerticalAlignment = VerticalAlignment.Center;
+            WrapPanel row = new WrapPanel { ItemSpacing = 8, LineSpacing = 4 };
+            row.Children.Add(label);
+            row.Children.Add(swatch);
+            row.Children.Add(box);
+            Grid.SetRow(row, i);
+            _colours.Children.Add(row);
             _rows[role] = (box, swatch);
         }
 
@@ -157,6 +162,17 @@ public sealed class ThemeEditor : UserControl
         else
             _pick.SelectedIndex = at;
         return true;
+    }
+
+    // A list box as wide as the card allows, never wider than 240: a grid whose first column takes
+    // all the room up to that cap and whose second takes what is left over.
+    private static Grid Fit(ComboBox box)
+    {
+        Grid grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1000, GridUnitType.Star)) { MaxWidth = 240 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1, GridUnitType.Star)));
+        grid.Children.Add(box);
+        return grid;
     }
 
     /// <inheritdoc/>
