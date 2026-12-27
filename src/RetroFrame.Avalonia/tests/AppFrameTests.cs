@@ -303,6 +303,7 @@ public class AppFrameTests
             Assert.That(gear.X, Is.LessThan(palette.X), "Settings is first, the theme picker second");
             Assert.That(Find<TextBlock>(window, "StatusText").Text, Is.EqualTo("Connected to localhost:5001"));
             Assert.That(Find<TextBlock>(window, "StatusText"), Is.InstanceOf<SelectableTextBlock>(), "The status text can be selected and copied");
+            Assert.That(Find<TextBlock>(window, "StatusText").FontSize, Is.EqualTo(11), "Sized by the bottom row's style, as every text there");
         }
         finally
         {

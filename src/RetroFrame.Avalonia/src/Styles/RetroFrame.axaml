@@ -218,7 +218,9 @@
     <Setter Property="BorderThickness" Value="0,1,0,0"/>
     <Setter Property="Padding" Value="8,0"/>
   </Style>
-  <Style Selector="Border.bottom-row TextBlock">
+  <!-- :is(TextBlock) and not TextBlock: a plain type selector matches that exact type only, and the
+       status text is a SelectableTextBlock (so it can be copied); with "TextBlock" it lost the 11 size. -->
+  <Style Selector="Border.bottom-row :is(TextBlock)">
     <Setter Property="FontSize" Value="11"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextSecondaryBrush}"/>
