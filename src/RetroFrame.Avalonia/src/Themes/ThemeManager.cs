@@ -287,12 +287,13 @@ public sealed partial class ThemeManager
     }
 
     /// <summary>
-    /// Chooses a theme for its own column (light or dark) at once.
+    /// Chooses a theme for its own column (light or dark) and shows it at once.
     /// </summary>
     /// <remarks>
-    /// The theme becomes its column's choice. In Light or Dark mode, picking a theme in the other column also
-    /// switches the mode to that column, so a click always shows the theme picked. In Follow Windows mode the
-    /// mode stays: Windows decides which column is in use.
+    /// The theme becomes its column's choice and the mode becomes that column, so a click always shows the theme
+    /// picked. Follow Windows ends there too, until it is chosen again (Ronny, 2026-12-29). Until then that mode
+    /// stayed: a dark theme picked while Windows was light was only kept for later, and nothing changed on screen.
+    /// To put back a whole earlier choice, set both themes first and the mode last.
     /// </remarks>
     /// <param name="themeId">
     /// A theme id from <see cref="Themes"/>. An unknown id changes nothing.
@@ -310,18 +311,10 @@ public sealed partial class ThemeManager
             return false;
 
         if (theme.IsLight)
-        {
             LightThemeId = theme.Id;
-            if (Mode == ThemeMode.Dark)
-                Mode = ThemeMode.Light;
-        }
         else
-        {
             DarkThemeId = theme.Id;
-            if (Mode == ThemeMode.Light)
-                Mode = ThemeMode.Dark;
-        }
-
+        Mode = theme.IsLight ? ThemeMode.Light : ThemeMode.Dark;
         Refresh(persist);
         return true;
     }

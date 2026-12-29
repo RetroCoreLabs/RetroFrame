@@ -70,7 +70,8 @@ public class ThemePickerTests
     }
 
     /// <summary>
-    /// In Light or Dark mode, picking a theme in the other column switches to it; in Follow Windows it does not.
+    /// Picking a theme always shows it, whatever the mode was; in Follow Windows that ends following Windows (Ronny,
+    /// 2026-12-29: until then the theme was only kept for later there, so the click seemed to do nothing).
     /// </summary>
     [AvaloniaTest]
     public void PickingInTheOtherColumn()
@@ -83,9 +84,51 @@ public class ThemePickerTests
 
         tm.SetMode(ThemeMode.FollowWindows, persist: false);
         tm.SetTheme("Synthwave", persist: false);
-        Assert.That(tm.Mode, Is.EqualTo(ThemeMode.FollowWindows));
+        Assert.That(tm.Mode, Is.EqualTo(ThemeMode.Dark));
         Assert.That(tm.DarkThemeId, Is.EqualTo("Synthwave"));
-        Assert.That(tm.ActiveThemeId, Is.EqualTo("Light"), "Headless has no dark Windows, so the light column is in use");
+        Assert.That(tm.ActiveThemeId, Is.EqualTo("Synthwave"), "Shown at once, although Windows counts as light here");
+
+        tm.SetMode(ThemeMode.FollowWindows, persist: false);
+        Assert.That(tm.ActiveThemeId, Is.EqualTo("Light"), "Following Windows again uses the light column");
+        Assert.That(tm.DarkThemeId, Is.EqualTo("Synthwave"), "and the dark column keeps its choice");
+        tm.SetTheme("Fog", persist: false);
+        Assert.That(tm.Mode, Is.EqualTo(ThemeMode.Light), "A light theme ends following Windows too");
+        Assert.That(tm.ActiveThemeId, Is.EqualTo("Fog"));
+    }
+
+    /// <summary>
+    /// A click on any theme's tile shows that theme at once, starting each time from Follow Windows, the mode of a
+    /// first run.
+    /// </summary>
+    [AvaloniaTest]
+    public void EveryTile_ShowsItsTheme_FromFollowWindows()
+    {
+        ThemeManager tm = ThemeManager.Instance;
+        ThemePickerButton picker = new ThemePickerButton { VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Bottom };
+        Window window = new Window { Width = 600, Height = 520, Content = picker };
+        window.Show();
+        try
+        {
+            picker.Open();
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(tm.Themes.Count, Is.GreaterThan(0));
+            Assert.Multiple(() =>
+            {
+                for (int i = 0; i < tm.Themes.Count; i++)
+                {
+                    ThemeDefinition theme = tm.Themes[i];
+                    tm.SetMode(ThemeMode.FollowWindows, persist: false);
+                    Click(FindInPopup<Button>(window, theme.IsLight ? "LightThemes" : "DarkThemes"));
+                    Click(FindInPopup<Button>(window, "Theme_" + theme.Id));
+                    Assert.That(tm.ActiveThemeId, Is.EqualTo(theme.Id));
+                    Assert.That(tm.Mode, Is.EqualTo(theme.IsLight ? ThemeMode.Light : ThemeMode.Dark), theme.Id);
+                }
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>
