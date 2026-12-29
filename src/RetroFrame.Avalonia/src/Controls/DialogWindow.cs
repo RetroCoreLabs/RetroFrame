@@ -96,7 +96,7 @@ public sealed class DialogWindow : Window
             SelectableTextBlock code = new SelectableTextBlock
             {
                 Text = request.Code,
-                FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"),
+                FontFamily = new FontFamily("JetBrains Mono, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, Adwaita Mono, Ubuntu Mono, monospace"),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
             };

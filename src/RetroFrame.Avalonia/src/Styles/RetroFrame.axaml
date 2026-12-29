@@ -26,7 +26,9 @@
     <!-- One UI font and one monospace font, defined only here (section 10). Inter comes from Avalonia.Fonts.Inter
          when the app calls WithInterFont(); otherwise the system sans-serif is used. -->
     <FontFamily x:Key="UiFont">fonts:Inter#Inter, $Default</FontFamily>
-    <FontFamily x:Key="UiMonoFont">JetBrains Mono, Cascadia Mono, Consolas, Menlo, monospace</FontFamily>
+    <!-- Linux has none of the first four, and Avalonia does not know the word "monospace" there: without the names
+         after Menlo, columns of text come out crooked. -->
+    <FontFamily x:Key="UiMonoFont">JetBrains Mono, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, Adwaita Mono, Ubuntu Mono, monospace</FontFamily>
 
     <!-- The only text sizes (section 10). -->
     <x:Double x:Key="UiTextSmall">11</x:Double>

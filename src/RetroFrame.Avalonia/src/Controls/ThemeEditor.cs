@@ -88,7 +88,7 @@ public sealed class ThemeEditor : UserControl
             TextBlock label = new TextBlock { Text = Words(role), Width = 120, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             Border swatch = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1) };
             swatch.Classes.Add("theme-swatch");
-            TextBox box = new TextBox { Width = 96, Name = "Colour_" + role, FontFamily = new FontFamily("Cascadia Mono, Consolas, Menlo, monospace") };
+            TextBox box = new TextBox { Width = 96, Name = "Colour_" + role, FontFamily = new FontFamily("JetBrains Mono, Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, Liberation Mono, Noto Sans Mono, Adwaita Mono, Ubuntu Mono, monospace") };
             if (ThemeManager.MayBeEmpty(role))
                 box.PlaceholderText = "Not set";
             AutomationProperties.SetName(box, Words(role));
