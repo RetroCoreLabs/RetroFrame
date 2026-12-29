@@ -149,4 +149,44 @@ public enum ItemKind
     /// A machine of no other family (RetroCore).
     /// </summary>
     OtherMachine,
+
+    /// <summary>
+    /// A floppy disk, or an image of one.
+    /// </summary>
+    FloppyDisk,
+
+    /// <summary>
+    /// A hard disk, or an image of one.
+    /// </summary>
+    HardDisk,
+
+    /// <summary>
+    /// A program or a part of one, in a list of files.
+    /// </summary>
+    ProgramFile,
+
+    /// <summary>
+    /// A text, in a list of files.
+    /// </summary>
+    TextFile,
+
+    /// <summary>
+    /// A picture or an icon, in a list of files.
+    /// </summary>
+    PictureFile,
+
+    /// <summary>
+    /// Music or a sound, in a list of files.
+    /// </summary>
+    SoundFile,
+
+    /// <summary>
+    /// A packed file with others in it, in a list of files.
+    /// </summary>
+    ArchiveFile,
+
+    /// <summary>
+    /// Any other file, in a list of files.
+    /// </summary>
+    OtherFile,
 }

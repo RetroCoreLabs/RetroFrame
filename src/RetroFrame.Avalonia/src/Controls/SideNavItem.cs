@@ -60,6 +60,12 @@ public sealed class SideNavItem : Button
         AvaloniaProperty.Register<SideNavItem, ItemKind>(nameof(Kind));
 
     /// <summary>
+    /// Defines the <see cref="Colour"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ItemColour> ColourProperty =
+        AvaloniaProperty.Register<SideNavItem, ItemColour>(nameof(Colour));
+
+    /// <summary>
     /// Defines the <see cref="Icon"/> property.
     /// </summary>
     public static readonly StyledProperty<string> IconProperty =
@@ -141,6 +147,7 @@ public sealed class SideNavItem : Button
         _tile = new ItemTile { IsVisible = false };
         _tile[!ItemTile.KindProperty] = this[!KindProperty];
         _tile[!ItemTile.IconProperty] = this[!IconProperty];
+        _tile[!ItemTile.ColourProperty] = this[!ColourProperty];
         _tile[!ItemTile.StatusProperty] = this[!StatusProperty];
         _dot = new Ellipse { Margin = new Thickness(8, 0, 0, 0) };
         _dot.Classes.Add("status-dot");
@@ -270,6 +277,15 @@ public sealed class SideNavItem : Button
     {
         get => GetValue(EditSettingsCommandProperty);
         set => SetValue(EditSettingsCommandProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the colour of the icon when it has no <see cref="Kind"/>, for a row that is not a thing but a choice.
+    /// </summary>
+    public ItemColour Colour
+    {
+        get => GetValue(ColourProperty);
+        set => SetValue(ColourProperty, value);
     }
 
     /// <summary>

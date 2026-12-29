@@ -418,4 +418,52 @@ public static class LineIcons
     /// </summary>
     public const string Chip =
         "M4,4 L12,4 L12,12 L4,12 Z M6,1.5 L6,4 M10,1.5 L10,4 M6,12 L6,14.5 M10,12 L10,14.5 M1.5,6 L4,6 M1.5,10 L4,10 M12,6 L14.5,6 M12,10 L14.5,10";
+
+    /// <summary>
+    /// A floppy disk with its shutter and label.
+    /// </summary>
+    public const string Floppy =
+        "M2.5,2.5 L11.5,2.5 L13.5,4.5 L13.5,13.5 L2.5,13.5 Z M5,2.5 L5,6 L10.5,6 L10.5,2.5 M4.5,13.5 L4.5,9 L11.5,9 L11.5,13.5";
+
+    /// <summary>
+    /// A hard disk: a box with its platter and arm.
+    /// </summary>
+    public const string HardDisk =
+        "M3,2 L13,2 L13,14 L3,14 Z M4.7,6.5 A3.3,3.3 0 1 1 11.3,6.5 A3.3,3.3 0 1 1 4.7,6.5 Z M8,6.5 L8.01,6.5 M5,12 L8,8.5";
+
+    /// <summary>
+    /// A folder that is open: the one whose content is shown.
+    /// </summary>
+    public const string FolderOpen =
+        "M2,12.5 L2,3 L6,3 L7.5,4.5 L12.5,4.5 L12.5,6.5 M2,12.5 L4,6.5 L15,6.5 L13,12.5 Z";
+
+    /// <summary>
+    /// A sheet with a triangle on it: a program.
+    /// </summary>
+    public const string ProgramPage =
+        "M4,2 L9.5,2 L12.5,5 L12.5,14 L4,14 Z M9.5,2 L9.5,5 L12.5,5 M6.7,7.3 L10.2,9.5 L6.7,11.7 Z";
+
+    /// <summary>
+    /// A sheet with lines on it: a text.
+    /// </summary>
+    public const string TextPage =
+        "M4,2 L9.5,2 L12.5,5 L12.5,14 L4,14 Z M9.5,2 L9.5,5 L12.5,5 M6,7.5 L10.5,7.5 M6,9.5 L10.5,9.5 M6,11.5 L9,11.5";
+
+    /// <summary>
+    /// A frame with a hill and a sun: a picture.
+    /// </summary>
+    public const string Picture =
+        "M2,3 L14,3 L14,13 L2,13 Z M2,11 L6,7 L9,10 L11,8 L14,11 M10.5,5.5 L10.51,5.5";
+
+    /// <summary>
+    /// Two joined notes: music or a sound.
+    /// </summary>
+    public const string Note =
+        "M6,12 L6,3.5 L13,2.5 L13,11 M2.5,12 A1.75,1.75 0 1 1 6,12 A1.75,1.75 0 1 1 2.5,12 Z M9.5,11 A1.75,1.75 0 1 1 13,11 A1.75,1.75 0 1 1 9.5,11 Z";
+
+    /// <summary>
+    /// A box with a lid: a packed file.
+    /// </summary>
+    public const string Box =
+        "M2,3 L14,3 L14,6 L2,6 Z M3,6 L3,13 L13,13 L13,6 M6.5,8.5 L9.5,8.5";
 }

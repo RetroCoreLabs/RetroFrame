@@ -59,6 +59,15 @@ public static class ItemKinds
         ItemKind.Terminal => ItemColour.Teal,
         ItemKind.GamesConsole => ItemColour.Magenta,
         ItemKind.OtherMachine => ItemColour.Slate,
+        // Disks and the files on them. Folders are UserFolder, blue.
+        ItemKind.FloppyDisk => ItemColour.Violet,
+        ItemKind.HardDisk => ItemColour.Indigo,
+        ItemKind.ProgramFile => ItemColour.Magenta,
+        ItemKind.TextFile => ItemColour.Teal,
+        ItemKind.PictureFile => ItemColour.Pink,
+        ItemKind.SoundFile => ItemColour.Violet,
+        ItemKind.ArchiveFile => ItemColour.Indigo,
+        ItemKind.OtherFile => ItemColour.Slate,
         _ => ItemColour.None,
     };
 
@@ -99,6 +108,14 @@ public static class ItemKinds
         ItemKind.Terminal => LineIcons.Terminal,
         ItemKind.GamesConsole => LineIcons.Gamepad,
         ItemKind.OtherMachine => LineIcons.Chip,
+        ItemKind.FloppyDisk => LineIcons.Floppy,
+        ItemKind.HardDisk => LineIcons.HardDisk,
+        ItemKind.ProgramFile => LineIcons.ProgramPage,
+        ItemKind.TextFile => LineIcons.TextPage,
+        ItemKind.PictureFile => LineIcons.Picture,
+        ItemKind.SoundFile => LineIcons.Note,
+        ItemKind.ArchiveFile => LineIcons.Box,
+        ItemKind.OtherFile => LineIcons.Page,
         _ => string.Empty,
     };
 }

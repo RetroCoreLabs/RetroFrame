@@ -19,7 +19,7 @@ namespace RetroFrame.Avalonia.Controls;
 /// </summary>
 /// <remarks>
 /// UI style guide section 9, item colours: the tile is 24 square with corner 6, the item colour at about 15%, and the
-/// icon is drawn in the full colour. With the setting "Coloured icons" off, or with no <see cref="Kind"/>, the same icon
+/// icon is drawn in the full colour. With the setting "Coloured icons" off, or with no <see cref="Kind"/> and no <see cref="Colour"/>, the same icon
 /// is drawn in the text colour with no tile. It follows theme and setting changes while it is on screen.
 /// </remarks>
 public sealed class ItemTile : Panel
@@ -34,6 +34,12 @@ public sealed class ItemTile : Panel
     /// </summary>
     public static readonly StyledProperty<ItemKind> KindProperty =
         AvaloniaProperty.Register<ItemTile, ItemKind>(nameof(Kind));
+
+    /// <summary>
+    /// Defines the <see cref="Colour"/> property.
+    /// </summary>
+    public static readonly StyledProperty<ItemColour> ColourProperty =
+        AvaloniaProperty.Register<ItemTile, ItemColour>(nameof(Colour));
 
     /// <summary>
     /// Defines the <see cref="Icon"/> property.
@@ -72,6 +78,15 @@ public sealed class ItemTile : Panel
         _dot.Classes.Add("tile-dot");
         Children.Add(_tile);
         Children.Add(_dot);
+    }
+
+    /// <summary>
+    /// Gets or sets the colour of the icon when it has no <see cref="Kind"/>, for a row that is not a thing but a choice.
+    /// </summary>
+    public ItemColour Colour
+    {
+        get => GetValue(ColourProperty);
+        set => SetValue(ColourProperty, value);
     }
 
     /// <summary>
@@ -146,7 +161,7 @@ public sealed class ItemTile : Panel
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == KindProperty || change.Property == IconProperty)
+        if (change.Property == KindProperty || change.Property == IconProperty || change.Property == ColourProperty)
         {
             string data = Icon.Length != 0 ? Icon : ItemKinds.Icon(Kind);
             _icon = data.Length != 0 ? LineIcons.Make(data) : null;
@@ -167,7 +182,7 @@ public sealed class ItemTile : Panel
 
     private void ShowColour()
     {
-        ItemColour colour = ThemeManager.Instance.ColouredIcons ? ItemKinds.Colour(Kind) : ItemColour.None;
+        ItemColour colour = !ThemeManager.Instance.ColouredIcons ? ItemColour.None : Kind != ItemKind.None ? ItemKinds.Colour(Kind) : Colour;
         if (colour == ItemColour.None)
         {
             // Back to the styles: the text colour, or accent in the selected row.

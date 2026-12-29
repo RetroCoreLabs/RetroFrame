@@ -504,6 +504,8 @@ public class PageTabs : UserControl
         if (at < 0)
             return;
         _tabs[at].Icon.Content = icon;
+        // An item tile brings its own ground.
+        _tabs[at].Icon.Classes.Set("tile", icon is ItemTile);
         ShowLook(_tabs[at]);
     }
 

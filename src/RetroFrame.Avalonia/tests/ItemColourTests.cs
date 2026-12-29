@@ -110,6 +110,74 @@ public class ItemColourTests
     }
 
     /// <summary>
+    /// The words of a status label are readable on each of its grounds in every theme.
+    /// </summary>
+    [Test]
+    public void EveryTheme_StatusLabelsAreReadable()
+    {
+        List<string> low = new List<string>();
+        IReadOnlyList<ThemeDefinition> themes = ThemeManager.Instance.Themes;
+        string[] grounds = { ThemeKeys.Raised, ThemeKeys.SuccessBackground, ThemeKeys.WarningBackground, ThemeKeys.FaultBackground };
+        for (int i = 0; i < themes.Count; i++)
+        {
+            ResourceDictionary rd = ThemeManager.BuildBrushDictionary(themes[i].Palette);
+            for (int g = 0; g < grounds.Length; g++)
+            {
+                double contrast = Contrast.Ratio(Get(rd, ThemeKeys.Text), Over(Get(rd, grounds[g]), Get(rd, ThemeKeys.Panel)));
+                if (contrast < 4.5)
+                    low.Add(themes[i].Id + ": text on " + grounds[g] + " " + contrast);
+            }
+        }
+
+        Assert.That(low, Is.Empty, string.Join(Environment.NewLine, low));
+    }
+
+    /// <summary>
+    /// Every list with columns lets the user resize and sort them, without the app asking for it.
+    /// </summary>
+    [AvaloniaTest]
+    public void ADataGrid_CanBeResizedAndSorted()
+    {
+        DataGrid grid = new DataGrid();
+        Window window = new Window { Content = grid };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Assert.That(grid.CanUserResizeColumns, Is.True);
+            Assert.That(grid.CanUserSortColumns, Is.True);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
+    /// A tile without a kind takes the colour it is given.
+    /// </summary>
+    [AvaloniaTest]
+    public void ATileWithoutAKind_TakesItsOwnColour()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Initialize(Application.Current!, "Dark;Light;RetroDark", null);
+        ItemTile tile = new ItemTile { Icon = LineIcons.Check, Colour = ItemColour.Teal };
+        Window window = new Window { Content = tile };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            Color teal = Get(ThemeManager.BuildBrushDictionary(ThemeManager.Instance.Find("RetroDark")!.Palette), ThemeKeys.Item(ItemColour.Teal));
+            Assert.That(Stroke((Path)((Border)tile.Children[0]).Child!), Is.EqualTo(teal));
+        }
+        finally
+        {
+            window.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
+    /// <summary>
     /// Every kind has a colour and an icon that can be drawn, and no two RetroAdmin modules or RetroCommander places
     /// share an icon or a colour.
     /// </summary>
@@ -139,6 +207,11 @@ public class ItemColourTests
         // RetroCore's machine families: seven colours for nine, two pairs share on purpose.
         ItemKind[] machines = { ItemKind.HomeComputer, ItemKind.PersonalComputer, ItemKind.Mac, ItemKind.Workstation, ItemKind.Minicomputer, ItemKind.Mainframe, ItemKind.GamesConsole };
         AssertDifferentColours(machines);
+        // What stands side by side in a list of files or disks.
+        ItemKind[] files = { ItemKind.UserFolder, ItemKind.ProgramFile, ItemKind.TextFile, ItemKind.PictureFile, ItemKind.OtherFile };
+        AssertDifferentColours(files);
+        ItemKind[] disks = { ItemKind.UserFolder, ItemKind.FloppyDisk, ItemKind.HardDisk };
+        AssertDifferentColours(disks);
         Assert.That(ItemKinds.Colour(ItemKind.Terminal), Is.EqualTo(ItemKinds.Colour(ItemKind.Workstation)));
         Assert.That(ItemKinds.Colour(ItemKind.OtherMachine), Is.EqualTo(ItemKinds.Colour(ItemKind.Minicomputer)));
     }

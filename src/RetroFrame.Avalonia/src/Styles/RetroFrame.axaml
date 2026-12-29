@@ -706,9 +706,46 @@
     <Setter Property="Fill" Value="{DynamicResource UiFaultBrush}"/>
   </Style>
 
+  <!-- A word with its state behind it in colour: OK, warning or fault. The words stay in the text colour, which reads
+       on all four grounds in every theme. The classes are those of status-dot. -->
+  <Style Selector="Border.status-label">
+    <Setter Property="Background" Value="{DynamicResource UiRaisedBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiLineStrongBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="8,1"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="HorizontalAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="Border.status-label.on">
+    <Setter Property="Background" Value="{DynamicResource UiSuccessBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiSuccessBrush}"/>
+  </Style>
+  <Style Selector="Border.status-label.warning">
+    <Setter Property="Background" Value="{DynamicResource UiWarningBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiWarningBrush}"/>
+  </Style>
+  <Style Selector="Border.status-label.fault">
+    <Setter Property="Background" Value="{DynamicResource UiFaultBackgroundBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UiFaultBrush}"/>
+  </Style>
+  <!-- The folder that is open in a tree of folders: a filled tile, instead of the tinted one of the others. -->
+  <Style Selector="Border.open-tile">
+    <Setter Property="Width" Value="24"/>
+    <Setter Property="Height" Value="24"/>
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Background" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="Border.open-tile Path.line-icon">
+    <Setter Property="Stroke" Value="{DynamicResource UiOnAccentBrush}"/>
+  </Style>
+
   <!-- ===================== Data grids (section 11) ===================== -->
 
+  <!-- In every list with columns, every column can be made wider or narrower and a click on any header sorts. -->
   <Style Selector="DataGrid">
+    <Setter Property="CanUserResizeColumns" Value="True"/>
+    <Setter Property="CanUserSortColumns" Value="True"/>
     <Setter Property="Background" Value="{DynamicResource UiPanelBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource UiTextBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource UiLineBrush}"/>
@@ -799,6 +836,10 @@
         </Border>
       </ControlTemplate>
     </Setter>
+  </Style>
+  <Style Selector="ContentControl.tab-icon-box.tile">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Padding" Value="1"/>
   </Style>
   <!-- A tab's second line is quieter than its title. -->
   <Style Selector="TextBlock.tab-detail">
