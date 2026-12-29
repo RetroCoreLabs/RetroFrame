@@ -99,6 +99,19 @@
     <Setter Property="FontFamily" Value="{DynamicResource UiMonoFont}"/>
   </Style>
 
+  <!-- A link to a web page inside text. Fluent's own link colours do not follow a change of theme. -->
+  <Style Selector="HyperlinkButton.link">
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentBrush}"/>
+  </Style>
+  <Style Selector="HyperlinkButton.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentHoverBrush}"/>
+  </Style>
+  <Style Selector="HyperlinkButton.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource UiAccentPressedBrush}"/>
+  </Style>
+
   <!-- ===================== Buttons (section 6) ===================== -->
 
   <Style Selector="Button">

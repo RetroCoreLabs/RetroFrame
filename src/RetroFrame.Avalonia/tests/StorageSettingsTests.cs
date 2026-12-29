@@ -91,6 +91,47 @@ public class StorageSettingsTests
         }
     }
 
+    /// <summary>
+    /// An app that names its folders gets those rows and no others; after a move they show the new place.
+    /// </summary>
+    [AvaloniaTest]
+    public async Task Page_ListsOnlyTheFoldersTheAppNames()
+    {
+        AppFolders f = new AppFolders("RetroTest", Path.Combine(_root, "Home"), Path.Combine(_root, "Local"), null, _ => long.MaxValue);
+        f.Create();
+        StorageFolder[] mine = { new StorageFolder("Data folder", x => x.Home), new StorageFolder("Virus library", x => Path.Combine(x.Home, "VirusLibrary")) };
+        StorageSettings page = new StorageSettings(f, null, mine);
+        Window window = new Window { Width = 900, Height = 600, Content = page, Title = "RetroTest" };
+        window.Show();
+        try
+        {
+            Assert.That(Paths(window), Is.EqualTo(new[] { f.Home, Path.Combine(f.Home, "VirusLibrary") }));
+            Assert.That(Directory.Exists(f.Machines), Is.False, "Not made by showing the page");
+
+            string target = Path.Combine(_root, "Big", "RetroTest");
+            await page.MoveAsync(target);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Paths(window), Is.EqualTo(new[] { target, Path.Combine(target, "VirusLibrary") }));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static List<string> Paths(Window window)
+    {
+        List<global::Avalonia.Visual> all = new List<global::Avalonia.Visual>(window.GetVisualDescendants());
+        List<string> paths = new List<string>();
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is SelectableTextBlock { Name: string name } text && name.StartsWith("StoragePath_", StringComparison.Ordinal))
+                paths.Add(text.Text!);
+        }
+
+        return paths;
+    }
+
     // Waits on the real thing, never a fixed sleep: measuring and moving run away from the screen's thread.
     private static void WaitFor(Func<bool> done)
     {

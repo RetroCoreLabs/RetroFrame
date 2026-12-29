@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -63,6 +64,66 @@ public class SettingsTabTests
             tab.SelectedSection = SettingsTab.AboutTitle;
             Dispatcher.UIThread.RunJobs();
             Assert.That(list.SelectedIndex, Is.EqualTo(3));
+            Assert.That(Named<SelectableTextBlock>(window, "SettingsAbout").Text, Is.EqualTo("RetroTest 1.0"));
+        }
+        finally
+        {
+            window.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
+    /// <summary>
+    /// An About page takes the place of the plain text; its link opens the page, and a browser that does not start is
+    /// said with the address. Without the page the text is back.
+    /// </summary>
+    /// <param name="theme">
+    /// The theme it is drawn in.
+    /// </param>
+    [AvaloniaTest]
+    [TestCase("Light")]
+    [TestCase("RetroDark")]
+    [TestCase("WorkbenchBlue")]
+    public void AboutPage_ShowsVersionAndCredits(string theme)
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply(theme, persist: false);
+        Uri link = new Uri("https://example.org/works/reader/");
+        List<Uri> opened = new List<Uri>();
+        bool works = true;
+        AboutPage page = new AboutPage("RetroTest", "Version 1.0, built 2 January 2027", "Tests the parts every app has.", null, new[]
+        {
+            new AboutGroup("Thanks to", new[] { new AboutLine("The Reader", "The list of names, by A. Author.", link), new AboutLine("Everybody else") }),
+        });
+        page.OpenLink = u =>
+        {
+            opened.Add(u);
+            return Task.FromResult(works);
+        };
+        SettingsTab tab = new SettingsTab { About = "RetroTest 1.0", AboutPage = page, SelectedSection = SettingsTab.AboutTitle };
+        Window window = Open(tab);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(Has<AboutPage>(window), Is.True);
+            Assert.That(Named<SelectableTextBlock>(window, "AboutName").Text, Is.EqualTo("RetroTest"));
+            Assert.That(Named<SelectableTextBlock>(window, "AboutVersion").Text, Does.Contain("1.0"));
+            Save(window, "settings-about-" + theme);
+
+            HyperlinkButton button = window.FindDescendantOfType<HyperlinkButton>()!;
+            Assert.That(button.Content, Is.EqualTo("example.org/works/reader"));
+            TextBlock failed = Named<TextBlock>(window, "AboutLinkFailed");
+            button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(opened, Is.EqualTo(new[] { link }));
+            Assert.That(failed.IsVisible, Is.False);
+
+            works = false;
+            button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.That(failed.IsVisible, Is.True);
+            Assert.That(failed.Text, Does.Contain(link.AbsoluteUri));
+
+            tab.AboutPage = null;
+            Dispatcher.UIThread.RunJobs();
             Assert.That(Named<SelectableTextBlock>(window, "SettingsAbout").Text, Is.EqualTo("RetroTest 1.0"));
         }
         finally

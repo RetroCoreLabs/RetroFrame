@@ -61,6 +61,12 @@ public sealed class SettingsTab : UserControl
         AvaloniaProperty.Register<SettingsTab, string?>(nameof(About));
 
     /// <summary>
+    /// Defines the <see cref="AboutPage"/> property.
+    /// </summary>
+    public static readonly StyledProperty<AboutPage?> AboutPageProperty =
+        AvaloniaProperty.Register<SettingsTab, AboutPage?>(nameof(AboutPage));
+
+    /// <summary>
     /// Defines the <see cref="SelectedSection"/> property.
     /// </summary>
     public static readonly StyledProperty<string> SelectedSectionProperty =
@@ -100,6 +106,8 @@ public sealed class SettingsTab : UserControl
     private readonly StackPanel _buttons;
     private readonly SettingsSection _appearance;
     private readonly SettingsSection _about;
+    private readonly ContentControl _aboutPlace;
+    private readonly SelectableTextBlock _aboutText;
     private readonly ThemeChoices _choices;
     private readonly ThemeEditor _editor;
     private readonly TabLookChoices _tabLook;
@@ -167,7 +175,9 @@ public sealed class SettingsTab : UserControl
 
         SelectableTextBlock about = new SelectableTextBlock { Name = "SettingsAbout", TextWrapping = TextWrapping.Wrap };
         about[!TextBlock.TextProperty] = this[!AboutProperty];
-        _about = new SettingsSection { Title = AboutTitle, Content = about };
+        _aboutText = about;
+        _aboutPlace = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = about };
+        _about = new SettingsSection { Title = AboutTitle, Content = _aboutPlace };
 
         _list = new ListBox { Name = "SettingsSections", Width = 180, VerticalAlignment = VerticalAlignment.Stretch };
         AutomationProperties.SetName(_list, "Settings sections");
@@ -256,12 +266,21 @@ public sealed class SettingsTab : UserControl
     public TabLookChoices TabLookChoices => _tabLook;
 
     /// <summary>
-    /// Gets or sets the version information in About, one fact a line.
+    /// Gets or sets the version information in About, one fact a line. Not shown when there is an <see cref="AboutPage"/>.
     /// </summary>
     public string? About
     {
         get => GetValue(AboutProperty);
         set => SetValue(AboutProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets a page with icon, version and credits for About; null shows the plain text of <see cref="About"/>.
+    /// </summary>
+    public AboutPage? AboutPage
+    {
+        get => GetValue(AboutPageProperty);
+        set => SetValue(AboutPageProperty, value);
     }
 
     /// <summary>
@@ -316,6 +335,10 @@ public sealed class SettingsTab : UserControl
         if (change.Property == SelectedSectionProperty)
         {
             ShowSection();
+        }
+        else if (change.Property == AboutPageProperty)
+        {
+            _aboutPlace.Content = (object?)AboutPage ?? _aboutText;
         }
         else if (change.Property == RestartMessageProperty)
         {

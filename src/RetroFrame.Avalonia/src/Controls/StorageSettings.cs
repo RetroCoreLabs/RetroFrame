@@ -6,6 +6,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
@@ -24,12 +25,14 @@ namespace RetroFrame.Avalonia.Controls;
 /// <remarks>
 /// An app adds it as a section: <c>tab.Sections.Add(new SettingsSection { Title = "Storage", Content = new
 /// StorageSettings(folders) })</c>. A move applies at once, like the theme; it is not part of Save and Cancel. Sizes
-/// are measured away from the screen's thread, so a big machines folder never stops the window.
+/// are measured away from the screen's thread, so a big machines folder never stops the window. An app that does not
+/// use every folder passes a list of its own.
 /// </remarks>
 public sealed class StorageSettings : UserControl
 {
     private readonly AppFolders _folders;
     private readonly HomeFolderCheck.FolderPicker? _pick;
+    private readonly IReadOnlyList<StorageFolder> _shown;
     private readonly Grid _rows;
     private readonly Button _move;
     private readonly TextBlock _result;
@@ -43,8 +46,13 @@ public sealed class StorageSettings : UserControl
     /// <param name="pick">
     /// Asks for the new data folder; null uses the system's folder picker. A test passes its own.
     /// </param>
-    public StorageSettings(AppFolders folders, HomeFolderCheck.FolderPicker? pick = null)
+    /// <param name="shown">
+    /// The folders this app uses, in the order they are listed. Null lists the data folder, Settings, Machines,
+    /// Exports, Logs and Cache.
+    /// </param>
+    public StorageSettings(AppFolders folders, HomeFolderCheck.FolderPicker? pick = null, IReadOnlyList<StorageFolder>? shown = null)
     {
+        _shown = shown ?? AllFolders();
         _folders = folders;
         _pick = pick;
         _rows = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto,Auto"), ColumnSpacing = 12, RowSpacing = 8, Name = "StorageRows" };
@@ -112,13 +120,19 @@ public sealed class StorageSettings : UserControl
     {
         _rows.Children.Clear();
         _rows.RowDefinitions.Clear();
-        Row("Data folder", _folders.Home);
-        Row("Settings", _folders.Settings);
-        Row("Machines", _folders.Machines);
-        Row("Exports", _folders.Exports);
-        Row("Logs", _folders.Logs);
-        Row("Cache", _folders.Cache);
+        for (int i = 0; i < _shown.Count; i++)
+            Row(_shown[i].Name, _shown[i].Where(_folders));
     }
+
+    private static StorageFolder[] AllFolders() => new[]
+    {
+        new StorageFolder("Data folder", f => f.Home),
+        new StorageFolder("Settings", f => f.Settings),
+        new StorageFolder("Machines", f => f.Machines),
+        new StorageFolder("Exports", f => f.Exports),
+        new StorageFolder("Logs", f => f.Logs),
+        new StorageFolder("Cache", f => f.Cache),
+    };
 
     /// <summary>
     /// Writes a size the way the page shows it.
