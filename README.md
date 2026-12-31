@@ -41,7 +41,16 @@ The rules it follows are the UI style guide in the
 - **Contrast** (`RetroFrame.Avalonia.Themes.Contrast`): the contrast calculation the tests check every theme
   with.
 
-The UI command layer for the in-app MCP servers comes next.
+## Install
+
+```powershell
+dotnet add package RetroFrame.Avalonia --prerelease
+```
+
+The packages are on nuget.org as pre-release versions, built for .NET 10 and .NET 11:
+
+- [RetroFrame.Avalonia](https://www.nuget.org/packages/RetroFrame.Avalonia): themes, styles and frame parts.
+- [RetroFrame.Storage](https://www.nuget.org/packages/RetroFrame.Storage): the app folders, with no UI. `RetroFrame.Avalonia` brings it along.
 
 ## Using it
 
@@ -74,8 +83,12 @@ dotnet test -c Release --no-build -nodeReuse:false
 .\eng\publish-local.ps1        # packs into the local package folder beside the repositories, as 0.1.0-local.<time>
 ```
 
-The apps take the package as `RetroFrame.Avalonia` version `0.1.0-local.*`. After packing, restore the app with
-`dotnet restore --force-evaluate`, or it keeps the previous pack.
+`publish-local.ps1` is for trying a change in an app before a release: the app then asks for version
+`0.1.0-local.*` from that folder. After packing, restore the app with `dotnet restore --force-evaluate`, or it
+keeps the previous pack.
+
+A release is a tag: `v0.1.0-alpha.2` and so on. The publish workflow builds, tests, packs and sends the packages
+to nuget.org and GitHub Packages. It refuses a tag without a pre-release ending.
 
 ## Status
 

@@ -14,7 +14,18 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # nuget.org gives this run a key that lives one hour (Trusted Publishing); no key is stored.
+      id-token: write
     steps:
+      # Every version is a pre-release for now. A tag without a suffix (v1.2.3) would publish a
+      # final version, and nuget.org never deletes a published version. This step stops the run before
+      # anything is packed or sent.
+      - name: stop unless the version is a pre-release
+        shell: pwsh
+        run: |
+          if (-not $env:GITHUB_REF_NAME.Contains('-')) {
+            throw "Tag $env:GITHUB_REF_NAME has no pre-release suffix (for example -alpha.2). Nothing was published."
+          }
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
@@ -37,16 +48,21 @@ jobs:
       # .nupkg only (no symbol packages); the symbols go to nuget.org below.
       - run: dotnet nuget push "packages\*.nupkg" --source https://nuget.pkg.github.com/retrocorelabs/index.json --api-key ${{ secrets.GITHUB_TOKEN }} --skip-duplicate
         working-directory: src
-      # nuget.org only once its key is set up as the NUGET_API_KEY secret.
-      - name: nuget.org key present
+      # nuget.org, only when the repository variable NUGET_ORG_PUBLISH is true. The login asks nuget.org
+      # for a one-hour key; nuget.org gives it because a Trusted Publishing rule there names this
+      # repository and this workflow file.
+      - name: nuget.org login
+        if: vars.NUGET_ORG_PUBLISH == 'true'
         id: nugetorg
-        shell: pwsh
-        env:
-          KEY: ${{ secrets.NUGET_API_KEY }}
-        run: echo "present=$(-not [string]::IsNullOrEmpty($env:KEY))" >> $env:GITHUB_OUTPUT
-      - if: steps.nugetorg.outputs.present == 'True'
-        run: dotnet nuget push "packages\*.nupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+        uses: NuGet/login@v1
+        with:
+          # The nuget.org user name (not an e-mail address) of the person who made the rule.
+          user: RonnyA
+      # The packages first, without their symbol packages, then the symbol packages (.snupkg) by themselves,
+      # so each file is sent once.
+      - if: vars.NUGET_ORG_PUBLISH == 'true'
+        run: dotnet nuget push "packages\*.nupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nugetorg.outputs.NUGET_API_KEY }} --skip-duplicate --no-symbols
         working-directory: src
-      - if: steps.nugetorg.outputs.present == 'True'
-        run: dotnet nuget push "packages\*.snupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+      - if: vars.NUGET_ORG_PUBLISH == 'true'
+        run: dotnet nuget push "packages\*.snupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ steps.nugetorg.outputs.NUGET_API_KEY }} --skip-duplicate
         working-directory: src
