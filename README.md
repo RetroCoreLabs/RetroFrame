@@ -92,7 +92,7 @@ to nuget.org and GitHub Packages. It refuses a tag without a pre-release ending.
 
 ## Status
 
-New. Known problems are in [src/BUGS.md](src/BUGS.md).
+New. Report a problem on the [issues page](https://github.com/RetroCoreLabs/RetroFrame/issues).
 
 ## Licence
 
