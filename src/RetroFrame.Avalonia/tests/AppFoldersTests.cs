@@ -68,7 +68,37 @@ public class AppFoldersTests
 
         AppFolders real = AppFolders.For("RetroTest");
         Assert.That(real.DefaultHome, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "RetroTest")));
-        Assert.That(real.Data, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RetroTest")));
+        Assert.That(real.Data, Is.EqualTo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "RetroTest")));
+    }
+
+    /// <summary>
+    /// A new user on Linux has no ~/.local/share and ~/.config yet; the app's folders are still in them, and not in the
+    /// folder the program was started from.
+    /// </summary>
+    [Test]
+    [Platform(Include = "Linux")]
+    [NonParallelizable] // the environment variables are process-wide
+    public void For_ANewLinuxUser_WithoutTheDataFolders()
+    {
+        string? data = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        string? config = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        string newData = Path.Combine(_root, ".local", "share");
+        string newConfig = Path.Combine(_root, ".config");
+        try
+        {
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", newData);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", newConfig);
+
+            AppFolders f = AppFolders.For("RetroTest");
+
+            Assert.That(f.Logs, Is.EqualTo(Path.Combine(newData, "RetroTest", "Logs")));
+            Assert.That(f.Old, Is.EqualTo(Path.Combine(newConfig, "RetroTest")));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", data);
+            Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", config);
+        }
     }
 
     /// <summary>
