@@ -535,6 +535,19 @@ public class PageTabs : UserControl
     }
 
     /// <summary>
+    /// Gives a tab's title the keyboard focus, so the keys go to the app and no longer to the page.
+    /// </summary>
+    /// <param name="key">
+    /// The tab; nothing happens when it is not open.
+    /// </param>
+    public void FocusTitle(string key)
+    {
+        int at = IndexOf(key);
+        if (at >= 0)
+            _tabs[at].Pick.Focus();
+    }
+
+    /// <summary>
     /// Takes a tab out, as dragging it down out of the strip does: asks the app through
     /// <see cref="PopOutRequested"/>.
     /// </summary>

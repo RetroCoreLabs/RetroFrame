@@ -28,7 +28,8 @@ The package is on nuget.org as a pre-release version. It is built for .NET 10 an
 - **Tool windows** (`ToolWindows`): one copy of each tool, in a window of its own or as a tab of the main
   window, moved between the two with `PopOutButton`.
 - **Named commands** (`RetroFrame.Avalonia.Commands.UiCommands`): one list of window actions for the menu, the
-  buttons, the keys and the app's MCP server.
+  buttons, the keys and the app's MCP server. `FrameCommands.Add` adds the ones every app has (tabs, tools, theme,
+  answering a question, reading the screen).
 - **Blocking windows** (`Dialogs`): errors, confirmations and questions with one look.
 - **Contrast** (`RetroFrame.Avalonia.Themes.Contrast`): the contrast calculation the themes are checked
   with.

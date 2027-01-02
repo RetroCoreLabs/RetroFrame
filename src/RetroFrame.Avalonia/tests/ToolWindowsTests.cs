@@ -6,8 +6,11 @@
 //
 
 using System;
+using System.Collections.Generic;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using NUnit.Framework;
 using RetroFrame.Avalonia.Commands;
@@ -81,7 +84,7 @@ public class ToolWindowsTests
         tools.Moved += (_, _) => moved++;
         Window log = tools.Open("log");
         DockPanel frame = (DockPanel)log.Content!;
-        PopOutButton button = (PopOutButton)((Border)frame.Children[0]).Child!;
+        PopOutButton button = (PopOutButton)((DockPanel)((Border)frame.Children[0]).Child!).Children[0];
         Assert.That(button.IsInOwnWindow, Is.True);
 
         button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
@@ -131,6 +134,96 @@ public class ToolWindowsTests
         Assert.That(closed, Is.EqualTo(2));
         Assert.That(tabs.Count, Is.EqualTo(1), "its tab is gone");
         Assert.That(toolClosed, Is.EqualTo(2));
+        main.Close();
+    }
+
+    /// <summary>
+    /// The commands every app has: say what is open, move a tool, read its text, answer the question on the screen.
+    /// </summary>
+    [AvaloniaTest]
+    public void FrameCommands_DoAndSayWhatIsOnTheScreen()
+    {
+        Window main = Open(out PageTabs tabs, out ToolWindows tools);
+        AppFrame frame = new AppFrame { AppName = "TestApp" };
+        main.Content = null;
+        frame.Work = tabs;
+        main.Content = frame;
+        UiCommands commands = new UiCommands();
+        FrameCommands.Add(commands, frame, tabs, tools);
+
+        commands.Run("ui.tool.open", "log");
+        commands.Run("ui.tool.dock", "log");
+        Dispatcher.UIThread.RunJobs();
+        string state = commands.Run("ui.state");
+        Assert.That(state, Does.Contain("\"app\":\"TestApp\"").And.Contain("\"tabShown\":\"log\"").And.Contain("\"place\":\"tab\"").And.Contain("\"dialog\":null"));
+        Assert.That(commands.Run("ui.tool.read", "log"), Is.EqualTo("log text" + Environment.NewLine));
+        Assert.That(commands.Run("ui.window.read"), Does.Contain("log text"));
+
+        commands.Run("ui.tool.undock", "log");
+        Assert.That(tools.IsTab("log"), Is.False);
+        commands.Run("ui.tool.close", "log");
+        Assert.That(tools.IsOpen("log"), Is.False);
+        Assert.Throws<ArgumentException>(() => commands.Run("ui.tool.close", "log"));
+        Assert.Throws<ArgumentException>(() => commands.Run("ui.tab.close"), "the first tab stays");
+        Assert.Throws<ArgumentException>(() => commands.Run("ui.dialog.press", "Yes"));
+
+        System.Threading.Tasks.Task<string?> asked = Dialogs.AskAsync(main, new DialogRequest { AppName = "TestApp", Heading = "Stop it?", Buttons = new[] { "Stop" } });
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(commands.Run("ui.state"), Does.Contain("Stop it?"));
+        Assert.Throws<ArgumentException>(() => commands.Run("ui.dialog.press", "Go"));
+        commands.Run("ui.dialog.press", "Stop");
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(asked.IsCompleted && asked.Result == "Stop", Is.True);
+        main.Close();
+    }
+
+    /// <summary>
+    /// A terminal as a tab gets every key, also the main window's shortcuts; Right Ctrl alone gives them back. In its own
+    /// window nothing is switched off.
+    /// </summary>
+    [AvaloniaTest]
+    public void ATerminalAsATab_GetsEveryKey_UntilRightCtrl()
+    {
+        Window main = Open(out PageTabs tabs, out ToolWindows tools);
+        int shortcut = 0;
+        UiCommands commands = new UiCommands();
+        commands.Add(new UiCommand("ui.b", "b", null, null, _ => (++shortcut).ToString()));
+        main.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.B, KeyModifiers.Control), Command = commands.RunCommand, CommandParameter = "ui.b" });
+        int bindings = main.KeyBindings.Count;
+        List<Key> got = new List<Key>();
+        tools.Register("term", "Terminal", LineIcons.Prompt, _ =>
+        {
+            Border screen = new Border { Focusable = true, Child = new TextBlock { Text = "screen" } };
+            screen.KeyDown += (_, e) => got.Add(e.Key);
+            return new Window { Content = screen };
+        }, takesAllKeys: true);
+
+        tools.Open("term");
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(main.KeyBindings.Count, Is.EqualTo(bindings), "its own window leaves the main window alone");
+        tools.PutBack("term");
+        Dispatcher.UIThread.RunJobs();
+
+        main.KeyPress(Key.B, RawInputModifiers.Control, PhysicalKey.B, null);
+        main.KeyPress(Key.W, RawInputModifiers.Control, PhysicalKey.W, null);
+        Assert.That(got, Is.EqualTo(new[] { Key.B, Key.W }));
+        Assert.That(shortcut, Is.EqualTo(0));
+        Assert.That(tools.IsOpen("term"), Is.True, "Ctrl+W did not close the tab");
+
+        main.KeyPress(Key.RightCtrl, RawInputModifiers.Control, PhysicalKey.ControlRight, null);
+        main.KeyRelease(Key.RightCtrl, RawInputModifiers.None, PhysicalKey.ControlRight, null);
+        Dispatcher.UIThread.RunJobs();
+        main.KeyPress(Key.B, RawInputModifiers.Control, PhysicalKey.B, null);
+        Assert.That(shortcut, Is.EqualTo(1), "the shortcuts are back");
+        Assert.That(main.KeyBindings.Count, Is.EqualTo(bindings));
+
+        // Leaving for another tab gives them back too, and coming back takes them again.
+        tabs.Show("term");
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(main.KeyBindings.Count, Is.EqualTo(0));
+        tabs.Show("overview");
+        Dispatcher.UIThread.RunJobs();
+        Assert.That(main.KeyBindings.Count, Is.EqualTo(bindings));
         main.Close();
     }
 

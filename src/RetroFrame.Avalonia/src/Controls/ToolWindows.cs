@@ -9,6 +9,8 @@ using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 
 namespace RetroFrame.Avalonia.Controls;
@@ -25,7 +27,12 @@ namespace RetroFrame.Avalonia.Controls;
 /// the tab is closed.
 /// </para>
 /// <para>
-/// Keys a tool listens for must be handled on its content, not on its window: a tab has no window of its own.
+/// Keys a tool listens for must be handled on its content, not on its window: a tab has no window of its own. The
+/// content gets the keyboard focus when the tool comes to the front, when it is focusable.
+/// </para>
+/// <para>
+/// A terminal needs every key (UI style guide section 12). Registered with <c>takesAllKeys</c>, its tab switches the
+/// main window's shortcuts off while the keyboard is in it, and says so; Right Ctrl alone gives the keys back.
 /// </para>
 /// </remarks>
 public sealed class ToolWindows
@@ -35,6 +42,9 @@ public sealed class ToolWindows
     private readonly List<Kind> _kinds = new List<Kind>();
     private readonly List<OpenTool> _open = new List<OpenTool>();
     private readonly List<string> _asTabs = new List<string>();
+    private readonly List<KeyBinding> _shortcutsOff = new List<KeyBinding>();
+    private OpenTool? _keysIn;
+    private bool _onlyRightCtrl;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ToolWindows"/> class.
@@ -51,6 +61,11 @@ public sealed class ToolWindows
         _tabs = tabs;
         _owner = owner;
         _tabs.Closed += OnTabClosed;
+        _tabs.Selected += key =>
+        {
+            if (key != null && Find(key) is { IsTab: true } shown)
+                GiveKeys(shown);
+        };
         _tabs.PopOutRequested += key =>
         {
             if (Find(key) != null)
@@ -110,6 +125,20 @@ public sealed class ToolWindows
     }
 
     /// <summary>
+    /// Gets the names of every tool there is.
+    /// </summary>
+    public IReadOnlyList<string> Names
+    {
+        get
+        {
+            string[] names = new string[_kinds.Count];
+            for (int i = 0; i < names.Length; i++)
+                names[i] = _kinds[i].Name;
+            return names;
+        }
+    }
+
+    /// <summary>
     /// Gets or sets the tools that open as a tab, by name, separated by commas: where the user last had them.
     /// </summary>
     public string AsTabs
@@ -140,12 +169,15 @@ public sealed class ToolWindows
     /// <param name="several">
     /// True when more than one may be open at once.
     /// </param>
-    public void Register(string name, string title, string icon, MakeTool make, bool several = false)
+    /// <param name="takesAllKeys">
+    /// True for a terminal: as a tab it gets every key, also the main window's shortcuts.
+    /// </param>
+    public void Register(string name, string title, string icon, MakeTool make, bool several = false, bool takesAllKeys = false)
     {
         ArgumentNullException.ThrowIfNull(make);
         if (KindOf(name) != null)
             throw new InvalidOperationException($"Two tools are called {name}.");
-        _kinds.Add(new Kind(name, title, icon, make, several));
+        _kinds.Add(new Kind(name, title, icon, make, several, takesAllKeys));
     }
 
     /// <summary>
@@ -216,6 +248,17 @@ public sealed class ToolWindows
     /// True when it is a tab.
     /// </returns>
     public bool IsTab(string key) => Find(key)?.IsTab == true;
+
+    /// <summary>
+    /// Gets what an open tool shows, in either place.
+    /// </summary>
+    /// <param name="key">
+    /// The tool's key.
+    /// </param>
+    /// <returns>
+    /// Its content, or null when it is not open.
+    /// </returns>
+    public Control? ContentOf(string key) => Find(key)?.Content;
 
     /// <summary>
     /// Moves an open tool into the main window as a tab.
@@ -295,7 +338,14 @@ public sealed class ToolWindows
             throw new InvalidOperationException($"The window of {kind.Title} has no content.");
 
         PopOutButton button = new PopOutButton { Name = "PopOutButton", IsInOwnWindow = true, HorizontalAlignment = HorizontalAlignment.Right };
-        Border bar = new Border { Child = button, Padding = new Thickness(4, 2), BorderThickness = new Thickness(0, 0, 0, 1), Name = "ToolBar" };
+        TextBlock keysNote = new TextBlock { Name = "KeysNote", Text = "All keys go to this tool. Right Ctrl gives them back.", IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) };
+        keysNote.Classes.Add("small");
+        keysNote.Classes.Add("secondary");
+        DockPanel inBar = new DockPanel();
+        DockPanel.SetDock(button, Dock.Right);
+        inBar.Children.Add(button);
+        inBar.Children.Add(keysNote);
+        Border bar = new Border { Child = inBar, Padding = new Thickness(4, 2), BorderThickness = new Thickness(0, 0, 0, 1), Name = "ToolBar" };
         bar[!Border.BackgroundProperty] = new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("UiPanelBrush");
         bar[!Border.BorderBrushProperty] = new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("UiLineBrush");
         DockPanel frame = new DockPanel();
@@ -304,7 +354,22 @@ public sealed class ToolWindows
         frame.Children.Add(bar);
         frame.Children.Add(content);
 
-        OpenTool tool = new OpenTool(key, kind, window, frame, button, number);
+        OpenTool tool = new OpenTool(key, kind, window, frame, button, number) { Content = content, KeysNote = keysNote };
+        window.Opened += (_, _) => GiveKeys(tool);
+        if (kind.TakesAllKeys)
+        {
+            frame.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == InputElement.IsKeyboardFocusWithinProperty)
+                    ShortcutsFollow(tool);
+            };
+            frame.AddHandler(InputElement.KeyDownEvent, (_, e) => _onlyRightCtrl = e.Key == Key.RightCtrl, RoutingStrategies.Tunnel);
+            frame.AddHandler(InputElement.KeyUpEvent, (_, e) =>
+            {
+                if (tool.IsTab && _onlyRightCtrl && e.Key == Key.RightCtrl)
+                    _tabs.FocusTitle(key);
+            }, RoutingStrategies.Tunnel);
+        }
         button.Click += (_, _) =>
         {
             if (tool.IsTab)
@@ -355,6 +420,7 @@ public sealed class ToolWindows
     {
         if (tool.IsTab)
         {
+            // Showing the tab gives it the keys.
             _tabs.Show(tool.Key);
             if (_owner != null && _owner.IsVisible)
                 _owner.Activate();
@@ -372,6 +438,35 @@ public sealed class ToolWindows
         if (tool.Window.WindowState == WindowState.Minimized)
             tool.Window.WindowState = WindowState.Normal;
         tool.Window.Activate();
+        GiveKeys(tool);
+    }
+
+    // The keyboard goes to the tool's content, once it is laid out in its new place.
+    private static void GiveKeys(OpenTool tool)
+    {
+        if (tool.Content.Focusable)
+            tool.Content.Dispatcher.Post(() => tool.Content.Focus(), global::Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    // A tab that takes every key: the main window's shortcuts are off while the keyboard is in it. Avalonia runs a
+    // window's key bindings before the focused control sees the key, so the tool cannot keep them away itself.
+    private void ShortcutsFollow(OpenTool tool)
+    {
+        bool keys = tool.IsTab && tool.Frame.IsKeyboardFocusWithin;
+        if (keys && _keysIn == null && _owner != null)
+        {
+            _keysIn = tool;
+            tool.KeysNote.IsVisible = true;
+            _shortcutsOff.AddRange(_owner.KeyBindings);
+            _owner.KeyBindings.Clear();
+        }
+        else if (!keys && _keysIn == tool)
+        {
+            _keysIn = null;
+            tool.KeysNote.IsVisible = false;
+            _owner!.KeyBindings.AddRange(_shortcutsOff);
+            _shortcutsOff.Clear();
+        }
     }
 
     private void Remember(OpenTool tool, bool asTab)
@@ -434,13 +529,10 @@ public sealed class ToolWindows
         Kind? kind = KindOf(name);
         if (kind != null)
             return kind;
-        string[] names = new string[_kinds.Count];
-        for (int i = 0; i < names.Length; i++)
-            names[i] = _kinds[i].Name;
-        throw new ArgumentException($"There is no tool {name}. The tools are: {string.Join(", ", names)}.");
+        throw new ArgumentException($"There is no tool {name}. The tools are: {string.Join(", ", Names)}.");
     }
 
-    private sealed record Kind(string Name, string Title, string Icon, MakeTool Make, bool Several);
+    private sealed record Kind(string Name, string Title, string Icon, MakeTool Make, bool Several, bool TakesAllKeys);
 
     private sealed class OpenTool
     {
@@ -465,6 +557,10 @@ public sealed class ToolWindows
         public PopOutButton Button { get; }
 
         public int Number { get; }
+
+        public required Control Content { get; init; }
+
+        public required TextBlock KeysNote { get; init; }
 
         public bool IsTab { get; set; }
     }
