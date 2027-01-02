@@ -441,11 +441,12 @@ public sealed class ToolWindows
         GiveKeys(tool);
     }
 
-    // The keyboard goes to the tool's content, once it is laid out in its new place.
+    // The keyboard goes to the tool's content, once it is laid out in its new place and the windows are done telling who
+    // is active: a tool docked straight after it opened lost the focus again to its own window, hidden by then.
     private static void GiveKeys(OpenTool tool)
     {
         if (tool.Content.Focusable)
-            tool.Content.Dispatcher.Post(() => tool.Content.Focus(), global::Avalonia.Threading.DispatcherPriority.Loaded);
+            tool.Content.Dispatcher.Post(() => tool.Content.Focus(), global::Avalonia.Threading.DispatcherPriority.Background);
     }
 
     // A tab that takes every key: the main window's shortcuts are off while the keyboard is in it. Avalonia runs a

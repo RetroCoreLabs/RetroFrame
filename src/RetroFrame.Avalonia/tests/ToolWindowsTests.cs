@@ -198,9 +198,21 @@ public class ToolWindowsTests
             return new Window { Content = screen };
         }, takesAllKeys: true);
 
+        string KeyAfterOpening()
+        {
+            tools.Open("term");
+            return "term";
+        }
+
         tools.Open("term");
         Dispatcher.UIThread.RunJobs();
         Assert.That(main.KeyBindings.Count, Is.EqualTo(bindings), "its own window leaves the main window alone");
+        tools.PutBack("term");
+        Dispatcher.UIThread.RunJobs();
+
+        // The same when it is docked with its window only just opened.
+        tools.Close("term");
+        tools.PopOut(KeyAfterOpening());
         tools.PutBack("term");
         Dispatcher.UIThread.RunJobs();
 
