@@ -99,6 +99,8 @@ public sealed class SettingsTab : UserControl
     private readonly ListBox _list;
     private readonly TextBlock _title;
     private readonly ContentControl _shown;
+    private readonly ScrollViewer _scroll;
+    private readonly Border _column;
     private readonly Border _restart;
     private readonly TextBlock _restartText;
     private readonly Border _error;
@@ -185,23 +187,21 @@ public sealed class SettingsTab : UserControl
 
         _title = new TextBlock { Name = "SettingsTitle" };
         _title.Classes.Add("section");
-        _shown = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-        StackPanel inside = new StackPanel { Spacing = 12 };
+        _shown = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
+        DockPanel inside = new DockPanel { VerticalSpacing = 12 };
+        DockPanel.SetDock(_title, Dock.Top);
         inside.Children.Add(_title);
         inside.Children.Add(_shown);
         Border card = new Border { Child = inside };
         card.Classes.Add("card");
 
         // The space on the right keeps the scroll bar off the card's edge.
-        ScrollViewer scroll = new ScrollViewer
-        {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Content = new Border { Child = card, Padding = new Thickness(0, 0, 16, 0), MaxWidth = 736, HorizontalAlignment = HorizontalAlignment.Left },
-        };
+        _column = new Border { Child = card };
+        _scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _column };
         Grid middle = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,16,*") };
-        Grid.SetColumn(scroll, 2);
+        Grid.SetColumn(_scroll, 2);
         middle.Children.Add(_list);
-        middle.Children.Add(scroll);
+        middle.Children.Add(_scroll);
 
         // Main action first, right-aligned (section 6).
         Button save = new Button { Name = "SettingsSave", Content = "Save", IsDefault = true };
@@ -386,6 +386,12 @@ public sealed class SettingsTab : UserControl
                 show = all[i];
         }
 
+        // A list or a table gets the whole page; anything else is a column that is easy to read, and the page scrolls.
+        _scroll.VerticalScrollBarVisibility = show.Fill ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        _column.MaxWidth = show.Fill ? double.PositiveInfinity : 736;
+        _column.Padding = new Thickness(0, 0, show.Fill ? 0 : 16, 0);
+        _column.HorizontalAlignment = show.Fill ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        _column.VerticalAlignment = show.Fill ? VerticalAlignment.Stretch : VerticalAlignment.Top;
         _title.Text = show.Title;
         _shown.Content = show.Content;
         _list.SelectedItem = show;

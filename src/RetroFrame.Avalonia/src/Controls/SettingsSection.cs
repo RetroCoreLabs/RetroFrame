@@ -25,6 +25,12 @@ public sealed class SettingsSection
     [Content]
     public object? Content { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the section takes the whole page, in width and height, and scrolls by itself: a list or a
+    /// table. Off, the section is a column of settings that the page scrolls.
+    /// </summary>
+    public bool Fill { get; set; }
+
     /// <inheritdoc/>
     public override string ToString() => Title;
 }

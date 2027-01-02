@@ -31,6 +31,36 @@ namespace RetroFrame.Avalonia.Tests;
 public class SettingsTabTests
 {
     /// <summary>
+    /// A section with a table gets the page's whole width and height; the next one is a column again.
+    /// </summary>
+    [AvaloniaTest]
+    public void AFillSection_TakesTheWholePage()
+    {
+        Border table = new Border();
+        Border fields = new Border { Height = 20 };
+        SettingsTab tab = new SettingsTab();
+        tab.Sections.Add(new SettingsSection { Title = "Routes", Content = table, Fill = true });
+        tab.Sections.Add(new SettingsSection { Title = "Timers", Content = fields });
+        Window window = new Window { Width = 1600, Height = 900, Content = tab };
+        try
+        {
+            window.Show();
+            tab.SelectedSection = "Routes";
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(table.Bounds.Width, Is.GreaterThan(1200));
+            Assert.That(table.Bounds.Height, Is.GreaterThan(700));
+
+            tab.SelectedSection = "Timers";
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(fields.Bounds.Width, Is.LessThan(736).And.GreaterThan(0));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>
     /// Appearance is first and About last, whatever the app adds; picking a section shows it.
     /// </summary>
     [AvaloniaTest]
