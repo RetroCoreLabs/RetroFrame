@@ -113,6 +113,12 @@ public sealed class SideNavItem : Button
         AvaloniaProperty.Register<SideNavItem, ICommand?>(nameof(StartAnotherCommand));
 
     /// <summary>
+    /// Defines the <see cref="StartAnotherParameter"/> property.
+    /// </summary>
+    public static readonly StyledProperty<object?> StartAnotherParameterProperty =
+        AvaloniaProperty.Register<SideNavItem, object?>(nameof(StartAnotherParameter));
+
+    /// <summary>
     /// Defines the <see cref="StartAnotherText"/> property.
     /// </summary>
     public static readonly StyledProperty<string> StartAnotherTextProperty =
@@ -260,6 +266,17 @@ public sealed class SideNavItem : Button
     }
 
     /// <summary>
+    /// Gets or sets the parameter of <see cref="StartAnotherCommand"/>; null, the default, gives it the row's own
+    /// <see cref="Button.CommandParameter"/>. An app whose rows run named commands sets it: the row opens the tool
+    /// ("ui.tool.open pad") and this entry opens one more ("ui.tool.another pad").
+    /// </summary>
+    public object? StartAnotherParameter
+    {
+        get => GetValue(StartAnotherParameterProperty);
+        set => SetValue(StartAnotherParameterProperty, value);
+    }
+
+    /// <summary>
     /// Gets or sets the words of the <see cref="StartAnotherCommand"/> entry, named per app (RetroTerm: "Connect").
     /// </summary>
     public string StartAnotherText
@@ -397,7 +414,7 @@ public sealed class SideNavItem : Button
         {
             Classes.Set("chosen", IsSelected);
         }
-        else if (change.Property == StartAnotherCommandProperty || change.Property == StartAnotherTextProperty
+        else if (change.Property == StartAnotherCommandProperty || change.Property == StartAnotherTextProperty || change.Property == StartAnotherParameterProperty
             || change.Property == EditSettingsCommandProperty || change.Property == CommandParameterProperty)
         {
             PlaceEntries();
@@ -428,6 +445,8 @@ public sealed class SideNavItem : Button
 
             ContextMenu? menu = ContextMenu;
             _startAnother = Place(menu, _startAnother, StartAnotherCommand, "StartAnother", StartAnotherText, 0);
+            if (_startAnother != null && StartAnotherParameter != null)
+                _startAnother.CommandParameter = StartAnotherParameter;
             _editSettings = Place(menu, _editSettings, EditSettingsCommand, "EditSettings", "Edit settings...", _startAnother != null ? 1 : 0);
             if (!any && _ownMenu)
             {

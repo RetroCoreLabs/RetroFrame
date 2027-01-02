@@ -256,6 +256,9 @@ public class SideMenuTests
             entry!.Command!.Execute(entry.CommandParameter);
             Assert.That(another.Times, Is.EqualTo(1));
             Assert.That(another.Parameter, Is.EqualTo("bbc"));
+            row.StartAnotherParameter = "another bbc";
+            entry.Command!.Execute(entry.CommandParameter);
+            Assert.That(another.Parameter, Is.EqualTo("another bbc"), "Its own parameter, not the row's");
             row.StartAnotherText = "Connect";
             Assert.That(entry.Header, Is.EqualTo("Connect"), "Named per app");
             row.EditSettingsCommand = another;
