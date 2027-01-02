@@ -19,3 +19,14 @@ jobs:
         working-directory: src
       - run: dotnet test -c Release --no-build -nodeReuse:false
         working-directory: src
+
+  # The scripts that make the apps' downloads (src/eng/app-packaging), with stand-in programs.
+  packaging:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash src/eng/app-packaging/test.sh

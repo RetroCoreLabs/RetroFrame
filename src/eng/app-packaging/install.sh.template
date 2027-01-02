@@ -1,0 +1,41 @@
+#!/bin/sh
+# Installs @PRODUCT@ for this user only (no root needed): the programs, and for each window
+# program its icon and menu entry. uninstall.sh removes exactly these files.
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+bin="$HOME/.local/bin"
+icons="$HOME/.local/share/icons/hicolor/256x256/apps"
+menu="$HOME/.local/share/applications"
+
+mkdir -p "$bin" "$icons" "$menu"
+for program in @PROGRAMS@; do
+    install -m 755 "$here/$program" "$bin/$program"
+done
+for icon in @ICONS@; do
+    install -m 644 "$here/$icon.png" "$icons/$icon.png"
+done
+
+# A menu entry starts the installed file by its full path, so it works when ~/.local/bin is not on
+# the search path. The path is quoted the way a menu entry wants it: inside double quotes, and
+# \ " $ and ` each with a \ in front.
+quoted=$(printf '%s' "$bin" | sed -e 's/[\\"$`]/\\&/g')
+for id in @MENU_ENTRIES@; do
+    while IFS= read -r line; do
+        case "$line" in
+            Exec=*)
+                program=${line#Exec=}
+                program=${program%% *}
+                printf 'Exec="%s/%s" %%f\n' "$quoted" "$program"
+                ;;
+            *) printf '%s\n' "$line" ;;
+        esac
+    done < "$here/$id.desktop" > "$menu/$id.desktop"
+    chmod 644 "$menu/$id.desktop"
+done
+
+echo "@PRODUCT@ is installed in $bin: @PROGRAMS@"
+echo "The programs with a window are in the menu too."
+case ":$PATH:" in
+    *":$bin:"*) ;;
+    *) echo "$bin is not on your search path: add it to start the programs by name from any folder." ;;
+esac

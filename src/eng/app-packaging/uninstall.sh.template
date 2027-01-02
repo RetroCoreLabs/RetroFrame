@@ -1,0 +1,14 @@
+#!/bin/sh
+# Removes the files install.sh put in place for @PRODUCT@, and nothing else. Settings are left where
+# they are.
+set -e
+for program in @PROGRAMS@; do
+    rm -f "$HOME/.local/bin/$program"
+done
+for icon in @ICONS@; do
+    rm -f "$HOME/.local/share/icons/hicolor/256x256/apps/$icon.png"
+done
+for id in @MENU_ENTRIES@; do
+    rm -f "$HOME/.local/share/applications/$id.desktop"
+done
+echo "@PRODUCT@ is removed."

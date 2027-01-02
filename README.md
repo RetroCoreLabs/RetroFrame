@@ -97,6 +97,21 @@ keeps the previous pack.
 A release is a tag: `v0.1.0-alpha.2` and so on. The publish workflow builds, tests, packs and sends the packages
 to nuget.org and GitHub Packages. It refuses a tag without a pre-release ending.
 
+## Packing an app for Windows, macOS and Linux
+
+`src/eng/app-packaging/` holds the scripts that make the downloads of every Retro program: a `.zip` for Windows, a
+`.tar.gz` with menu entries and an install script for Linux, and a `.tar.gz` with `.app` bundles for macOS. They name no
+product. An app's release workflow checks out this repository and calls them:
+
+```bash
+bash retroframe/src/eng/app-packaging/package-linux.sh --from out/linux-x64 \
+  --window 'RetroX25.Desktop|RetroX25|io.github.retrocorelabs.retrox25|X.25 in a window' \
+  --command x25switch --command x25pad \
+  --icon-png src/RetroX25.Desktop/Assets/icon-256.png --output out/RetroX25-linux-x64.tar.gz
+```
+
+What each argument is stands at the top of each script and in `common.sh`. `test.sh` tries them with stand-in programs.
+
 ## Status
 
 New. Report a problem on the [issues page](https://github.com/RetroCoreLabs/RetroFrame/issues).
