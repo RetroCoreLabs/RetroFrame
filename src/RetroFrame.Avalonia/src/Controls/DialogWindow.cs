@@ -11,6 +11,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -22,7 +23,7 @@ namespace RetroFrame.Avalonia.Controls;
 /// <remarks>
 /// <para><b>Look (UI style guide section 7, approved 2026-12-02)</b></para>
 /// 460 wide: a line icon 32 in size at the left; to its right the question (15, semibold), one plain sentence (13) and,
-/// when several things are named, a boxed list; then a line and the buttons at the bottom right, main action first
+/// when several things are named, a boxed list, which scrolls when it is long; then a line and the buttons at the bottom right, main action first
 /// (section 6). Margin 16. The title is the app name. Enter presses the main button, Esc and the window's X the way
 /// out. An app's MCP server finds the open ones in <see cref="Dialogs.Open"/> and presses a button by its words.
 /// </remarks>
@@ -32,6 +33,11 @@ public sealed class DialogWindow : Window
     /// The width of every blocking window.
     /// </summary>
     public const double DialogWidth = 460;
+
+    /// <summary>
+    /// The height at which the boxed list starts to scroll: about 14 lines.
+    /// </summary>
+    public const double ListMaxHeight = 280;
 
     private readonly List<Button> _buttons = new List<Button>();
     private readonly TextBox? _input;
@@ -83,10 +89,35 @@ public sealed class DialogWindow : Window
 
         if (request.Items != null && request.Items.Count != 0)
         {
+            // Every line is there to be read before the answer: a long one wraps, and a long list scrolls in its box, so
+            // the buttons stay on the screen.
             StackPanel list = new StackPanel { Spacing = 2 };
             for (int i = 0; i < request.Items.Count; i++)
-                list.Children.Add(new TextBlock { Text = request.Items[i], FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
-            Border box = new Border { Child = list, Name = "DialogList", Margin = new Thickness(0, 6, 0, 0) };
+                list.Children.Add(new TextBlock { Text = request.Items[i], FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 12, 0) });
+            ScrollViewer scroll = new ScrollViewer { Content = list, MaxHeight = ListMaxHeight, AllowAutoHide = false, Name = "DialogListScroll" };
+            AutomationProperties.SetName(scroll, "List");
+
+            // Tab stops at the list only when there is something to scroll.
+            scroll.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ScrollViewer.ExtentProperty || e.Property == ScrollViewer.ViewportProperty)
+                    scroll.Focusable = scroll.Extent.Height > scroll.Viewport.Height;
+            };
+
+            // A scroll viewer knows only Page Up and Page Down by itself.
+            scroll.KeyDown += (_, e) =>
+            {
+                e.Handled = true;
+                switch (e.Key)
+                {
+                    case Key.Home: scroll.ScrollToHome(); break;
+                    case Key.End: scroll.ScrollToEnd(); break;
+                    case Key.Up: scroll.LineUp(); break;
+                    case Key.Down: scroll.LineDown(); break;
+                    default: e.Handled = false; break;
+                }
+            };
+            Border box = new Border { Child = scroll, Name = "DialogList", Margin = new Thickness(0, 6, 0, 0) };
             box.Classes.Add("dialog-list");
             words.Children.Add(box);
         }

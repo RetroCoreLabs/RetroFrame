@@ -35,7 +35,8 @@ public sealed class DialogRequest
     public string? Text { get; set; }
 
     /// <summary>
-    /// Gets or sets the things it names, shown in a box; null for none.
+    /// Gets or sets the things it names, shown in a box, one line each; null for none. Give all of them: a long list
+    /// scrolls.
     /// </summary>
     public IReadOnlyList<string>? Items { get; set; }
 

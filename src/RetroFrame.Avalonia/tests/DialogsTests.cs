@@ -232,6 +232,70 @@ public class DialogsTests
         }
     }
 
+    /// <summary>
+    /// A long list scrolls inside its box, so the buttons stay where they are; a long line wraps and nothing of it is cut
+    /// off. The list can be scrolled with the keys, and Enter still does the main action.
+    /// </summary>
+    [AvaloniaTest]
+    public void LongList_ScrollsAndWraps()
+    {
+        string before = ThemeManager.Instance.SavedChoice;
+        ThemeManager.Instance.Apply("Light", persist: false);
+        Window owner = Owner();
+        try
+        {
+            string[] items = new string[300];
+            for (int i = 0; i < items.Length; i++)
+                items[i] = "/C/Program " + (i + 1) + ": will be repaired";
+            items[1] = "/A folder with a long name/Another folder with a long name/A program with a long name: nothing but a virus, will be deleted";
+            Task<string?> asked = Dialogs.AskAsync(owner, new DialogRequest { AppName = "AmigaVirusScan", Heading = "Repair 300 files?", Items = items, Buttons = new[] { "Repair" } });
+            DialogWindow window = Top();
+            ScrollViewer scroll = Named<ScrollViewer>(window, "DialogListScroll");
+            Assert.That(window.Bounds.Height, Is.LessThan(500), "Fits a small screen");
+            Assert.That(scroll.Extent.Height, Is.GreaterThan(scroll.Viewport.Height), "The rest is reached by scrolling");
+            Assert.That(Line(window, items[1])!.Bounds.Height, Is.GreaterThan(Line(window, items[0])!.Bounds.Height * 1.5), "The long line wraps");
+            Save(window, "dialog-long-list-Light");
+
+            scroll.Focus();
+            window.KeyPressQwerty(PhysicalKey.End, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            TextBlock? last = Line(window, items[299]);
+            Assert.That(last, Is.Not.Null, "End shows the last one");
+            double bottom = last!.TranslatePoint(new Point(0, last.Bounds.Height), scroll)!.Value.Y;
+            Assert.That(bottom, Is.LessThanOrEqualTo(scroll.Bounds.Height + 0.5), "The whole last line is in view");
+            ThemeManager.Instance.Apply("RetroDark", persist: false);
+            Save(window, "dialog-long-list-end-RetroDark");
+
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.That(asked.Result, Is.EqualTo("Repair"));
+
+            // A short list is as high as its lines, and Tab does not stop at it.
+            _ = Dialogs.AskAsync(owner, new DialogRequest { AppName = "AmigaVirusScan", Heading = "Repair 2 files?", Items = new[] { "one", "two" }, Buttons = new[] { "Repair" } });
+            scroll = Named<ScrollViewer>(Top(), "DialogListScroll");
+            Assert.That(scroll.Extent.Height, Is.LessThanOrEqualTo(scroll.Viewport.Height));
+            Assert.That(scroll.Focusable, Is.False);
+            Top().Press("Cancel");
+        }
+        finally
+        {
+            owner.Close();
+            ThemeManager.Instance.Initialize(Application.Current!, before, null);
+        }
+    }
+
+    private static TextBlock? Line(Visual under, string text)
+    {
+        List<Visual> all = new List<Visual>(under.GetVisualDescendants());
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i] is TextBlock block && block.Text == text)
+                return block;
+        }
+
+        return null;
+    }
+
     private static Window Owner()
     {
         Window owner = new Window { Width = 800, Height = 600 };
