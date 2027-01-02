@@ -259,11 +259,13 @@ public sealed class AppFolders
     /// </returns>
     public static AppFolders For(string appName)
     {
+        // DoNotVerify: on Linux ~/.local/share and ~/.config are not there for a new user, and .NET then gives an empty text,
+        // so the logs would go in the folder the program was started from. Create makes the folder.
         return new AppFolders(
             appName,
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData));
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify));
     }
 
     /// <summary>
