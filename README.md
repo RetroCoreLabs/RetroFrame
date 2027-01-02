@@ -38,6 +38,12 @@ The rules it follows are the UI style guide in the
   `ThemeEditor` in Settings, Appearance, with the contrast check.
 - **Blocking windows** (`Dialogs`): errors, confirmations, questions and the questions asked on closing, one look for
   every app; `Dialogs.Open` lets an app's MCP server read them and press a button by its words.
+- **Tool windows** (`ToolWindows`): one copy of each tool, in a window of its own or as a tab of the main window,
+  moved between the two with `PopOutButton`; where each was last is remembered.
+- **Named commands** (`RetroFrame.Avalonia.Commands.UiCommands`): one list of window actions for the menu, the
+  buttons, the keys and the app's MCP server.
+- **MCP server** (`AppMcpServer`, in its own package `RetroFrame.Mcp`): runs inside the app and offers every named
+  command as a tool, on one port of this computer.
 - **Contrast** (`RetroFrame.Avalonia.Themes.Contrast`): the contrast calculation the tests check every theme
   with.
 
@@ -51,6 +57,7 @@ The packages are on nuget.org as pre-release versions, built for .NET 10 and .NE
 
 - [RetroFrame.Avalonia](https://www.nuget.org/packages/RetroFrame.Avalonia): themes, styles and frame parts.
 - [RetroFrame.Storage](https://www.nuget.org/packages/RetroFrame.Storage): the app folders, with no UI. `RetroFrame.Avalonia` brings it along.
+- `RetroFrame.Mcp`: the MCP server inside an app. Not in a release yet; it comes with the next one.
 
 ## Using it
 

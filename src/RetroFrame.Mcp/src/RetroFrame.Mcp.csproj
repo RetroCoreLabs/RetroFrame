@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The MCP server inside a Retro desktop app (UI style guide section 13): one tool for every named window command.
+    A package of its own, because it brings the web server with it and an app without MCP does not need that.
+  -->
+  <PropertyGroup>
+    <RootNamespace>RetroFrame.Mcp</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Description>The MCP server inside a Retro desktop app: every named window command is a tool, on one fixed port of this computer.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>mcp;avalonia;retro;automation</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\RetroFrame.Avalonia\src\RetroFrame.Avalonia.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The package's own page on nuget.org. -->
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

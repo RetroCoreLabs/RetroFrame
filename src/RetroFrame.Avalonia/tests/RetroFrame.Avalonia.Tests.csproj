@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\src\RetroFrame.Avalonia.csproj" />
+    <ProjectReference Include="..\..\RetroFrame.Mcp\src\RetroFrame.Mcp.csproj" />
   </ItemGroup>
 
 </Project>
